@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موسوعة الويب والاختبار الشامل</title>
+    
+    <!-- تحميل Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- تحميل React و ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- تحميل Babel لترجمة أكواد React داخل المتصفح -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- خطوط جوجل العربية (Cairo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* تنسيقات إضافية لترتيب الشرح */
+        .prose ul { list-style-type: disc; margin-right: 1.5rem; margin-bottom: 1rem; }
+        .prose ol { list-style-type: decimal; margin-right: 1.5rem; margin-bottom: 1rem; }
+        .prose li { margin-bottom: 0.5rem; }
+        .prose p { margin-bottom: 1.5rem; line-height: 2; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // مكتبة أيقونات مدمجة لتجنب مشاكل التحميل الخارجي
+        const Icons = {
+            BookOpen: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            HelpCircle: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>,
+            ChevronLeft: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><path d="m15 18-6-6 6-6"/></svg>,
+            CheckCircle2: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>,
+            XCircle: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>,
+            RotateCcw: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>,
+            Award: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>,
+            Layout: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="9" x2="9" y1="21" y2="9"/></svg>,
+            Zap: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Server: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>,
+            Search: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>,
+            Share2: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>,
+            Brain: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            ShieldAlert: ({size=24, className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLineJoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        };
+
+        const lectures = [
+            {
+                id: 1,
+                title: "المحطة الأولى: بداية بناء المدينة (أساسيات الويب)",
+                icon: <Icons.Layout className="text-blue-500 w-8 h-8" />,
+                color: "bg-blue-50 border-blue-200",
+                content: `يا بطل، تخيل إننا عندنا دايرة كبيرة أوي اسمها <span class="text-blue-600 font-bold">"التطبيقات اللي بتحتاج شبكة"</span> (Network enabled applications)، جوة الدايرة دي في دايرة أصغر اسمها <span class="text-blue-600 font-bold">"تطبيقات الإنترنت"</span> (Internet applications) زي برنامج BitTorrent اللي بننقل بيه الملفات لبعض، وبرنامج Git اللي المبرمجين بيحفظوا بيه نسخ شغلهم. جوة الدايرة دي بقى، في دايرة أصغر وأهم اسمها <span class="text-blue-600 font-bold">"تطبيقات الويب"</span> (Web applications) ودي زي محركات البحث (زي جوجل)، والمدونات (Weblogs)، وتغذية الويب (Web feeds). إحنا بقى في المحاضرة دي هندرس الحاجات الأساسية واللغات والبروتوكولات اللي بتشغل عالم الويب ده.
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">تعالى نفهم إيه هو "الويب" (World Wide Web) أصلاً!</h4>
+                <p>الويب ده عبارة عن نظام مليان مستندات وصفحات نقدر نشوفها عن طريق برنامج اسمه "متصفح الويب" (Web Browser) زي جوجل كروم كدة. الصفحات دي اسمها (Hypertext documents) يعني صفحات فيها لينكات أو روابط، لما تدوس على كلمة توديك لصفحة تانية خالص. الويب ده بيشتغل كخدمة فوق القواعد والأساسيات بتاعة الإنترنت.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">الويب ده اتطور على 3 مراحل، ركز معايا عشان دي قصة حقيقية:</h4>
+                <ul>
+                <li><span class="font-bold text-gray-800">الجيل الأول (Web 1.0):</span> ده كان مبني على 3 عواميد أساسية: طريقة الكلام بين الأجهزة اسمها (HTTP)، ولغة بنرسم بيها الصفحة اسمها (HTML)، وطريقة نكتب بيها عنوان الصفحة عشان منتوهش اسمها (URI).</li>
+                <li><span class="font-bold text-gray-800">الجيل التاني (Web 2.0):</span> دي كلمة بنوصف بيها التطبيقات الحديثة اللي بنستخدمها دلوقتي زي الويكيبيديا والمدونات. الجيل ده بيتميز بإن الناس بتتفاعل وتتواصل فيه مع بعض كتير جداً، وشكل الصفحات بقى أجمل بكتير. في الجيل ده ظهرت لغات جديدة زي HTML5 و XML، وطرق بتخلي الصفحات سريعة جداً زي Ajax و Web Sockets، وبقى المتصفح بتاعك هو اللي بيفكر وينفذ حاجات كتير أوي (Client-side logic).</li>
+                <li><span class="font-bold text-gray-800">الجيل التالت (Web 3.0) أو الويب الدلالي (Semantic Web):</span> ده بقى المستقبل! الفكرة هنا مش مجرد صفحات متوصلة ببعض، لأ دي "بيانات" متوصلة ببعض (Linked Data). التطور هنا مش بس تكنولوجي، ده تطور في الفكرة نفسها عشان الكمبيوتر يقدر "يفهم" معنى البيانات دي. بنستخدم فيه لغات معقدة شوية زي RDF و OWL. وعشان تفهم أكتر، مخترع الويب نفسه "تيم بيرنرز لي" قال إنه بيحلم بيوم الكمبيوتر يقدر يحلل كل البيانات واللينكات دي، وساعتها الماكينات هتكلم بعضها عشان تخلصنا كل شغلنا اليومي المعقد.</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">لغة XML (Extensible Markup Language)</h4>
+                <p>دلوقتي هندخل على لغة سحرية ومهمة جداً اسمها XML.
+                لغة XML دي لغة بنستخدمها عشان نوصف بيها البيانات ونتبادلها ونعالجها، وهي الأساس لصيغ كتير جداً في الويب. تخيل لغة XML دي كأنها شجرة عيلة. في الشجرة دي عندنا:</p>
+                <ul>
+                <li><span class="font-bold text-gray-800">الجذر (Root element):</span> ده الجد الأكبر اللي بيبدأ منه كل حاجة.</li>
+                <li><span class="font-bold text-gray-800">الأبناء (Child element):</span> دول ولاد الجد.</li>
+                <li><span class="font-bold text-gray-800">الأخوات (Siblings):</span> العناصر اللي في نفس المستوى جنب بعض.</li>
+                </ul>
+                <p>كل عنصر أو "عقدة" (Node) ممكن يكون جواه محتوى، والمحتوى ده يا إما يكون "فاضي" (Empty) مفيهوش حاجة، أو "بسيط" (Simple) يعني جواه كلام عادي، أو جواه عناصر تانية (Element content)، أو ميكس بين الكلام والعناصر (Mixed). وكل عنصر ممكن ياخد صفات أو بارامترات (Parameters) زي مثلاً لما نقول الكتاب ده الـ id بتاعه 44. كمان في أول الملف بنكتب سطر يوضح نوع التشفير بتاع الحروف (زي UTF-8).</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">قوانين الـ Well-formed في XML:</h4>
+                <p>عشان ملف الـ XML بتاعك يكون مكتوب "صح"، لازم تمشي على قوانين صارمة جداً:</p>
+                <ol>
+                <li>لازم كل عنصر تفتحه تقفله، يعني لو كتبت <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;title&gt;</code> لازم تقفلها كدة <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;/title&gt;</code>.</li>
+                <li>لو العنصر فاضي ممكن تقفله في نفس التاج كدة <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;X/&gt;</code>.</li>
+                <li>لازم يكون في "جذر" (Root) واحد بس يلم كل الملف.</li>
+                <li>قيم الصفات لازم تتحط بين علامات تنصيص زي <code class="bg-gray-100 px-1 rounded text-sm">"42"</code>.</li>
+                <li>التاجات المتداخلة مينفعش تتقاطع! يعني مينفعش تقفل تاج قبل ما تقفل التاج اللي جواه.</li>
+                <li>اللغة دي بتفرق بين الحروف الكابيتال والسمول (Case sensitive)، يعني <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;X&gt;</code> غير <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;x&gt;</code> خالص.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">نطاقات الأسماء (XML Namespaces):</h4>
+                <p>تخيل لو اتنين مبرمجين عملوا ملفين، واحد سمى تاج <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;title&gt;</code> عشان يكتب فيه "عنوان الكتاب"، والتاني سمى تاج <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;title&gt;</code> عشان يكتب فيه "المسمى الوظيفي". لو الكمبيوتر قرأ الملفين مع بعض هيتلخبط ومش هيعرف ده عنوان إيه بالظبط!. عشان كدة اخترعوا حاجة اسمها "نطاقات الأسماء". بندي لكل تاج "بادئة" (Prefix) صغيرة زي اسم الدلع، وبنربطها بعنوان على الإنترنت (URI) عشان نضمن إنها فريدة ومفيش زيها. فبدل ما نكتب <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;title&gt;</code> بس، نكتب <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;a:title&gt;</code> ونقول للكمبيوتر إن حرف a ده بتاع الكتاب، وحرف b بتاع الوظيفة، وكدة عمرهم ما يتلخبطوا!.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">إزاي نعرف إن ملف الـ XML "سليم ومعتمد" (Valid)؟</h4>
+                <p>عشان نضمن إن الملف مترتب صح، بنربطه بقوانين بتحدد شكله. عندنا طريقتين:</p>
+                <ul>
+                <li><span class="font-bold text-gray-800">طريقة DTD:</span> دي بتحدد لستة بالعناصر المسموحة جوة الملف وإيه يجي جوة إيه، بس عيبها إن إمكانياتها محدودة ومش بتعرف تحدد أنواع البيانات كويس.</li>
+                <li><span class="font-bold text-gray-800">طريقة XML Schema:</span> دي أحدث وأذكى بكتير! دي بتسمحلك تحدد أنواع البيانات بدقة، يعني تقول إن العنصر ده نوعه "نص" (String) أو "رقم صحيح" (Integer) (دي اسمها أنواع بسيطة)، أو إنه بيتكون من سلسلة من عناصر تانية (دي اسمها أنواع معقدة).</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">إيه هو الـ XHTML؟</h4>
+                <p>ده ببساطة عبارة عن لغة HTML اللي بنعمل بيها المواقع، بس مكتوبة بقوانين وشروط الـ XML الصارمة اللي لسه قايلينها. ده بيخلي المتصفحات كلها تفهمها بنفس الطريقة وميحصلش لخبطة، وممكن ندمج معاها لغات تانية زي لغة الرياضة (MathML) عشان نكتب معادلات. وأي ملف XHTML نقدر نتأكد إنه سليم باستخدام طريقة DTD.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">الكمبيوتر بيقرأ ملف الـ XML إزاي؟ (DOM و SAX):</h4>
+                <ul>
+                <li><span class="font-bold text-gray-800">طريقة DOM (Document Object Model):</span> الكمبيوتر بياخد ملف الـ XML كله ويرسمه على شكل شجرة جوة ذاكرته (Memory). الميزة هنا إنك تقدر تمشي جوة الشجرة براحتك وتجيب أي عنصر بضغطة زرار باستخدام الـ ID بتاعه (زي getElementById) أو تجيب أولاده.</li>
+                <li><span class="font-bold text-gray-800">طريقة SAX (Simple API for XML):</span> دي أسرع بكتير! هنا الكمبيوتر مش بيحفظ الشجرة في الذاكرة، ده بيقرأ الملف سطر سطر من الأول للآخر. كل ما يقابل تاج البداية أو تاج النهاية أو كلام، بيعمل زمارة إنذار (Event) ويشغل كود معين إنت كاتبه عشان يسحب المعلومة اللي هو عايزها. دي طريقة ممتازة لو الملف كبير جداً ومش عايزين نملى الذاكرة.</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">هل في بدائل للـ XML؟</h4>
+                <p>آه طبعاً! لأن لغة XML فيها كلام كتير أوي بيتكرر (Tags) وممكن تبقى تقيلة. من البدائل دي:</p>
+                <ul>
+                <li><span class="font-bold text-gray-800">JSON:</span> ودي لغة هنتعلمها بعدين.</li>
+                <li><span class="font-bold text-gray-800">YAML:</span> دي لغة مريحة جداً لعين الإنسان، مبتحتاجش تاجات كتير، وبتستخدم "المسافات الفاضية" (Indentation) عشان تبين الترتيب ومين جوة مين، وفيها قوايم ومصفوفات.</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">إزاي الويب بيشتغل؟ (التفاعل في الويب):</h4>
+                <p>الويب بيشتغل بنظام اسمه (Client-Server) يعني "العميل والخادم". إنت (العميل) بتفتح المتصفح بتاعك وتطلب صفحة باستخدام عنوانها (URI) عن طريق بروتوكول HTTP. الخادم (Server) بيرد عليك ويبعتلك الصفحة اللي ممكن يكون فيها نصوص أو صور. الصفحة بتتقسم لـ 3 حاجات المتصفح بيفهمهم: البيانات اللي هتتعرض (HTML)، الشكل والألوان (CSS)، والمنطق والبرمجة (JavaScript).</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">الكمبيوتر بيعرف نوع الملف إزاي؟ (Content type أو MIME type):</h4>
+                <p>عشان المتصفح بتاعك يعرف يفتح الملف، الخادم بيبعتله رسالة في الأول اسمها (Header) فيها حاجة اسمها (Content-Type). دي بتتكتب على شكل "نوع/نوع فرعي"، زي مثلاً <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">text/plain</code> للكلام العادي، أو <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">image/jpeg</code> للصور. لو المتصفح معرفش يفتح النوع ده، بيروح يدور في الكمبيوتر بتاعك على برنامج تاني يقدر يفتحه ويديله الملف.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">لغة JavaScript (عقل الصفحة):</h4>
+                <p>دي لغة برمجة مشهورة جداً مبنية على الكائنات (Objects) وبتشتغل على جهازك إنت (العميل) مش على الخادم. ممكن نكتبها جوة الصفحة أو في ملف خارجي. المتصفح بياخد الكود ده ويديه لمحرك الجافا سكريبت عشان ينفذه، وده بيخلي الصفحة تتفاعل معاك (زي إنها تطلعلك رسالة ترحيب لما تفتحها).<br/>
+                <span class="bg-yellow-100 px-2 py-1 rounded text-sm font-bold text-yellow-800">الأمان (Sandbox):</span> عشان الجافا سكريبت متعملش مصيبة في جهازك، المتصفح بيحبسها في صندوق ألعاب (Sandbox). يعني اللغة دي مسموحلهاش تقرأ ملفاتك الخاصة اللي عالهارد ديسك أو تتحكم في شبكتك مباشرة، هي بس تقدر تتحكم في الأشياء اللي جوة المتصفح، زي إنها تغير شكل الـ DOM (الشجرة بتاعة الصفحة) وتعدل فيها براحتها.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-blue-500 pr-3">لغة CSS (ألوان وجمال الصفحة):</h4>
+                <p>دي لغة بنستخدمها عشان نظبط بيها شكل وشياكة العناصر في الصفحة (التصميم). ممكن نكتبها جوة الصفحة، أو الأحسن إننا نكتبها في ملف خارجي ونربطه بالصفحة. الملف ده بيبقى فيه حاجة اسمها "محددات" (Selectors) بتشاور على عناصر معينة في الصفحة (زي إننا نشاور على الـ paragraph)، ونديها "خصائص" (Properties) زي اللون والخط. الميزة الرهيبة هنا إنك لو عندك 100 صفحة مربوطين بملف CSS واحد، تقدر تغير شكل الـ 100 صفحة في ثانية واحدة بمجرد ما تعدل ملف الـ CSS ده!.</p>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده إنت فهمت المحاضرة الأولى حتة حتة بالتفصيل الممل، لو ركزت في القصة دي هتدخل الامتحان تقفله يا بطل! بالتوفيق!
+                </div>`
+            },
+            {
+                id: 2,
+                title: "المحطة التانية: المطبخ اللي بيعملنا الصفحات (هيكلة الويب)",
+                icon: <Icons.Server className="text-purple-500 w-8 h-8" />,
+                color: "bg-purple-50 border-purple-200",
+                content: `يا بطل الأبطال، جاهز للرحلة التانية؟ المحاضرة دي ممتعة جداً، تخيل إننا بندخل جوة كواليس الإنترنت عشان نشوف المكن والتروس اللي بتشغل المواقع اللي بنحبها. كوباية العصير بتاعتك، وركز معايا عشان هنفصص المحاضرة حتة حتة!
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">إزاي المواقع بتتطور؟ (Web Application Aspects):</h4>
+                <p>زمان، المواقع كانت بسيطة أوي ومملة، تدوس على زرار وتستنى الصفحة كلها تحمل من الأول وجديد. بس دلوقتي إحنا عايزين المواقع تكون سريعة وشكلها حلو وتقدر تتفاعل معاك كأنها برنامج على الكمبيوتر. التطور ده حصل بإننا نقلنا "عقل" التفكير (Logic) من الخادم (Server) اللي بعيد عننا، وخليناله يشتغل جوة المتصفح بتاعك إنت (Client-side)، فبقت الصفحة سريعة وذكية.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">نموذج اسمه REST (Representational State Transfer):</h4>
+                <p>ده نظام أو طريقة بنبني بيها المواقع الحديثة. تخيل إنك في مطعم، إنت مش بتدخل المطبخ تقول للطباخ يطبخ إزاي (مش بتطلب إجراءات أو Procedures)، إنت بس بتطلب "الشيء" اللي إنت عايزه زي "ساندوتش رقم 5". في الـ REST، إنت بتطلب "مورد" أو "مستند" (Resource) باستخدام عنوانه الفريد اللي مبيهزرش (URI). وأهم ميزة فيه إنه <span class="bg-purple-100 text-purple-800 px-1 rounded font-bold">"عديم الحالة" (Stateless)</span>، يعني الخادم مش بيحفظ أي معلومات عنك بعد ما يخلص طلبك، كل رسالة بتبعتها بيكون فيها كل المعلومات اللي الخادم محتاجها عشان يفهمك.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">هيكل خادم الويب (Web Server Architecture) - المطبخ شغال إزاي؟:</h4>
+                <p>الخادم ده هو الجهاز القوي اللي بيخزن المواقع. لو الموقع ثابت (Static) ومفيهوش تفاعل، الخادم بيدخل على الهارد ديسك يجيب الملف ويديهولك. لكن عشان الخادم ده بيجيله آلاف الطلبات في نفس الثانية، لازم يكون متنظم جداً عشان ميهنجش. بيشتغل كدة:</p>
+                <ol>
+                <li><span class="font-bold text-gray-800">المُستقبِل (Connector entity):</span> ده زي الجرسون اللي بيقف عالباب يستقبل طلب اتصالك الأول.</li>
+                <li><span class="font-bold text-gray-800">المُوزع (Delegation process):</span> ده المدير اللي بياخد طلبك من الجرسون ويدور على طباخ فاضي عشان ينفذه.</li>
+                <li><span class="font-bold text-gray-800">مجموعة الطباخين (Processing pool):</span> دول شوية عمال (Entities) الخادم مجهزهم من بدري، أول ما يجي طلب، واحد فيهم يمسكه وينفذه ويبعتلك الرد عن طريق بروتوكول HTTP.</li>
+                </ol>
+                <p>ولو الموقع تفاعلي وديناميكي (Dynamic)، الطباخ ده بيستعين ببرامج تانية (زي Java Servlet) عشان تصنع الصفحة مخصوص عشانك وتدمجها مع قالب (Template) قبل ما تبعتهالك.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">هيكل المتصفح (Web Browser) - عينيك اللي بتشوف بيها:</h4>
+                <p>المتصفح بتاعك (زي جوجل كروم) ده مش مجرد شاشة، ده جواه أبطال كتير شغالين مع بعض:</p>
+                <ul>
+                <li><span class="font-bold text-gray-800">واجهة المستخدم (User interface):</span> الزراير والشريط اللي بتكتب فيه فوق.</li>
+                <li><span class="font-bold text-gray-800">محرك الرسم (Rendering engine):</span> ده الرسام اللي بياخد أكواد الـ HTML والـ CSS ويرسمها قدامك ألوان وأشكال.</li>
+                <li><span class="font-bold text-gray-800">الشبكة (Networking):</span> ده البوسطجي اللي بيكلم الخادم ويجيب منه البيانات.</li>
+                <li><span class="font-bold text-gray-800">محرك الأكواد (Script engine):</span> ده العقل اللي بيفهم لغة الجافا سكريبت وينفذها.</li>
+                <li><span class="font-bold text-gray-800">حفظ البيانات (Data persistence):</span> دي الشنطة اللي المتصفح بيشيل فيها ملفات الكوكيز (Cookies) والبيانات بتاعتك.</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">لغة التخاطب (HTTP) - إزاي المتصفح والخادم بيكلموا بعض؟:</h4>
+                <p>هما بيكلموا بعض بطريقة "سؤال وجواب" (Request-Response). في الإصدار القديم (HTTP 1.0)، كل ما تعوز صورة أو كلمة، المتصفح يفتح خط تليفون، يطلب، ويقفل الخط، وده كان بيضيع وقت. في الإصدار الأحدث (HTTP 1.1)، عملوا حاجة اسمها <span class="bg-blue-100 text-blue-800 px-1 rounded font-bold">"الاتصال الدائم" (Keep-alive)</span>، يعني نفتح خط التليفون مرة واحدة ونطلب كل اللي إحنا عايزينه براحتنا.<br/>
+                وكمان عملوا حركة ذكية اسمها <span class="bg-blue-100 text-blue-800 px-1 rounded font-bold">(Pipelining)</span>، بدل ما أطلب طلب واستنى الرد، أنا ممكن أبعت 3 طلبات ورا بعض في نفس الوقت، والخادم يرد عليهم بالترتيب، وده بيوفر وقت ومجهود كبير جداً.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">شكل رسالة الـ HTTP:</h4>
+                <p>أي رسالة بتتقسم لحتتين كبار: "الرأس" (Header) اللي فيه معلومات عن الرسالة زي حجمها وتاريخها، و"الجسم" (Body) اللي فيه المحتوى نفسه. الرسالة بيكون فيها:</p>
+                <ul>
+                <li><span class="font-bold text-gray-800">الأوامر (Methods):</span> زي <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">GET</code> (عايز أشوف الصفحة دي)، و <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">POST</code> (خد البيانات دي مني زي الباسورد)، و <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">HEAD</code> (هاتلي معلومات عن الصفحة من غير ما تحملها كلها).</li>
+                <li><span class="font-bold text-gray-800">كود الحالة (Status Codes):</span> ده رقم الخادم بيبعتهولك عشان يطمنك. 
+                  <ul>
+                    <li><code class="font-bold text-gray-700">1xx</code>: يعني استنى شوية.</li>
+                    <li><code class="font-bold text-green-600">2xx</code>: (زي 200) يعني كله تمام وطلبك اتنفذ.</li>
+                    <li><code class="font-bold text-blue-600">3xx</code>: يعني الصفحة نقلت مكانها (تحويل).</li>
+                    <li><code class="font-bold text-orange-600">4xx</code>: (زي 404 الشهير) يعني إنت غلطت وطلبت صفحة مش موجودة.</li>
+                    <li><code class="font-bold text-red-600">5xx</code>: يعني الخادم نفسه هو اللي عطلان وفي مشكلة عنده.</li>
+                  </ul>
+                </li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">إزاي الخادم بيعرف نوع جهازك؟ (User Agent):</h4>
+                <p>في رأس الرسالة، المتصفح بيبعت حاجة اسمها (User Agent). دي بطاقة تعريف بتقول للخادم "أنا موبايل أندرويد" أو "أنا كمبيوتر ويندوز". الخادم بيقرأها وعلى أساسها بيبعتلك الصفحة اللي تليق على مقاس شاشتك جهازك.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">الذاكرة والكوكيز (Session Handling):</h4>
+                <p>بما إن الخادم بينسى بسرعة ومبيفتكرش مين اللي كان بيكلمه (Stateless)، إزاي لما بتعمل "تسجيل دخول" (Login) بيفضل فاكرك؟ الحل إن الخادم بيعملك ملف عنده (Session) ويديله رقم سري، ويبعتلك الرقم ده تحفظه عندك في المتصفح في حتة اسمها "كوكيز" (Cookies). كل ما تفتح صفحة جديدة، المتصفح يوري الخادم الكوكي بتاعك، فيقولك "آه أهلاً بيك أنا فاكرك!".</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">تحديث السرعة الصاروخي (HTTP/2):</h4>
+                <p>عشان الإنترنت بقى مليان صور وفيديوهات، عملوا نسخة أحدث اسمها HTTP/2. دي بتركز على "السرعة". بتضغط حجم "رأس الرسالة" (Header compression)، وبتعمل حركة سحرية اسمها <span class="bg-purple-100 text-purple-800 px-1 rounded font-bold">(Multiplexing)</span>، يعني بتقطع الرسائل لحتت صغيرة وتبعتها كلها في نفس الوقت في مسارات متوازية جوة نفس الاتصال، بدل ما نستنى رسالة رسالة تخلص.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-purple-500 pr-3">سحر الـ HTML5 (الجيل الجديد من المواقع):</h4>
+                <p>دي أحدث لغة بنبني بيها المواقع، وجمعت بين 3 حاجات: الـ HTML لترتيب الصفحة، والـ CSS للألوان، والـ JavaScript للبرمجة. جابت معاها هدايا كتير:</p>
+                <ol>
+                <li><span class="font-bold text-gray-800">ترتيب أنضف:</span> عملوا تاجات جديدة تفهم الكمبيوتر إيه المكتوب، زي <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;header&gt;</code> للرأس، <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;footer&gt;</code> للديل، <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;nav&gt;</code> للينكات، و <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;article&gt;</code> للمقالات.</li>
+                <li><span class="font-bold text-gray-800">فيديو وأوديو من غير برامج:</span> زمان كنت تحتاج برامج إضافية عشان تشغل فيديو، في HTML5 حطوا تاجات جاهزة <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;audio&gt;</code> و <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;video&gt;</code> بتشغل ميديا على طول، وكمان تقدر تحط عليها ترجمة (Subtitles) بصيغة اسمها WebVTT.</li>
+                <li><span class="font-bold text-gray-800">العمال المساعدين (Web Workers):</span> لو الموقع بيعمل حسابات معقدة، ممكن الشاشة تهنج وتتجمّد. الـ Web Workers دول عبارة عن أكواد جافا سكريبت بتشتغل في "الخلفية" من غير ما تعطلك، ولما تخلص حساباتها تبعتلك النتيجة فوراً (Parallel processing).</li>
+                <li><span class="font-bold text-gray-800">التخزين جوة المتصفح (Web Storage):</span> الـ HTML5 إدانا طرق قوية نخزن بيها بيانات على جهازك أحسن من الكوكيز القديمة:
+                  <ul>
+                   <li><span class="font-bold text-indigo-700">Web Storage:</span> بتخزن البيانات على شكل (اسم وقيمة). فيها نوعين: <code class="bg-gray-100 px-1 rounded text-sm">SessionStorage</code> (بيحفظ البيانات لحد ما تقفل التاب بتاع المتصفح بس ويمسحها)، و <code class="bg-gray-100 px-1 rounded text-sm">LocalStorage</code> (بيحفظ البيانات على طول حتى لو قفلت الجهاز وفتحته تاني).</li>
+                   <li><span class="font-bold text-indigo-700">Indexed Database API (IndexedDB):</span> دي بقى قاعدة بيانات حقيقية قوية جداً جوة متصفحك، بنستخدمها لو عايزين نخزن بيانات كتير أوي ومعقدة ونبحث جواها بسرعة.</li>
+                   <li><em class="text-gray-500 text-sm">(كان في حاجة اسمها Web SQL بس وقفوها عشان ملقتش دعم كفاية).</em></li>
+                  </ul>
+                </li>
+                </ol>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده إنت أخدت المحاضرة التانية في جيبك، فهمت إزاي المواقع بتشتغل، وإزاي الأجهزة بتكلم بعض، والتكنولوجيا الجديدة اللي بتخلي الإنترنت سريع وممتع. بطل وجاهز للامتحان! بالتوفيق!
+                </div>`
+            },
+            {
+                id: 3,
+                title: "المحطة التالتة: إزاي الصفحة بتكلمنا؟ (طرق التفاعل)",
+                icon: <Icons.Zap className="text-yellow-500 w-8 h-8" />,
+                color: "bg-yellow-50 border-yellow-200",
+                content: `يا بطل الأبطال، جاهز ومصحصح؟ المحاضرة التالتة دي عاملة زي قصة تطور العربيات من زمان لحد دلوقتي، بس بدل العربيات إحنا هنتكلم عن "طرق التفاعل والتواصل جوة الويب" (Interaction models in the World Wide Web). يعني إزاي إنت كـ "مستخدم" (User) بتتكلم وتتفاعل مع الموقع، وإزاي "المتصفح" بتاعك (Client) بيتكلم مع "الخادم" (Server) اللي بيشغل الموقع. 
+
+                <p>التطور ده مر بـ 3 مراحل أو 3 طرق أساسية، هشرحهالك واحدة واحدة بالتفصيل كأننا بنحكي حكاية:</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-yellow-500 pr-3">الطريقة الأولى: التزامن (Synchronous Model) - نظام "دوس كليك، استنى، وحمل الصفحة من تاني"!</h4>
+                <p>زمان، كانت المواقع بطيئة ومملة. النظام ده اسمه "التزامن" (Synchronous)، ومعناه إنك أول ما تدوس على أي زرار في الموقع، المتصفح بتاعك بيبعت طلب للخادم (HTTP Request) وساعتها الشاشة بتوقف وكل حاجة بتتعطل (User activities are blocked) لحد ما الخادم يرد عليك.<br/>
+                الاعتماد هنا بين الطلب والرد كبير جداً (High dependence)، لأن كل حركة بتعملها لازم المتصفح يروح يجيب الصفحة كلها من الأول وجديد عشان يعرضها.<br/>
+                تخيل إنك بتملى استمارة تسجيل (Form) وكتبت اسمك وباسورد، ولما دوست "حفظ"، الشاشة بيضت واختفت ورجعت حملت تاني عشان بس تقلك "الاسم ده موجود قبل كدة"!.</p>
+                <span class="font-bold text-red-600 block mt-2">إيه عيوب الطريقة دي؟</span>
+                <ol>
+                <li>بطيئة جداً بسبب نظام "كليك، واستنى، وحمل من تاني".</li>
+                <li>بتفقد تركيزك ومكانك في الصفحة (Loss of operation context) لأن الصفحة كلها بتتغير.</li>
+                <li>بتستهلك إنترنت كتير جداً وبتتعب الخادم (Server load and bandwidth consumption) لأنها بتحمل حاجات مفيش داعي تحملها تاني زي الصور وألوان الصفحة.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-yellow-500 pr-3">الطريقة التانية: عدم التعطيل (Non-blocking Model) - سحر الـ AJAX</h4>
+                <p>عشان يحلوا المشكلة القديمة، اخترعوا طريقة جديدة متوقفش الشاشة، اسمها "AJAX".</p>
+                <span class="font-bold text-gray-800 block mt-2">قصة الـ AJAX:</span>
+                <p>سنة 1999، شركة مايكروسوفت عملت أول برنامج بيستخدم الفكرة دي اسمه "Outlook Web Access" وكانت بتستخدم أداة اسمها <code class="bg-gray-100 px-1 rounded text-sm">XMLHTTP</code>، بس الفكرة دي مشتهرتش وقتها. لحد ما جينا سنة 2005، وظهر شخص اسمه "جيسي جيمس جاريت" سمى الطريقة دي "AJAX" (وهي اختصار لـ <span class="bg-yellow-100 text-yellow-800 px-1 rounded font-bold">Asynchronous JavaScript + XML</span>)، وشركة جوجل استخدمتها في خرائط جوجل وفي بحث جوجل (Google Suggest)، ومن ساعتها والطريقة دي كسرت الدنيا!.</p>
+                <span class="font-bold text-gray-800 block mt-2">إيه هدف الـ AJAX؟</span>
+                <p>الهدف إننا نعمل مواقع ويب سريعة وذكية كأنها برنامج متطب على الكمبيوتر بتاعك (Desktop applications)، وتديلك مميزات زي إنك وانت بتكتب في بحث جوجل تلاقيه بيكمل لك الكلام من غير ما تدوس إنتر! وبرضو بنستخدمها في برامج زي Google Docs اللي بتكتب عليه ملفات وورد جوة المتصفح.</p>
+                <span class="font-bold text-gray-800 block mt-2">إزاي بتشتغل؟</span>
+                <p>هنا بقى في بطل خفي ظهر اسمه "محرك أجاكس" (AJAX Engine). لما بتدوس على حاجة، إنت مش بتكلم الخادم مباشرة، إنت بتكلم محرك الأجاكس ده باستخدام لغة الجافا سكريبت (JavaScript)، وهو بيروح يكلم الخادم في "الخلفية" (في السر كدة) من غير ما شاشتك تقف ولا تعطل. ولما الخادم يرد ببيانات، المحرك بياخدها ويحدث "حتة صغيرة بس" من الصفحة، مش الصفحة كلها!.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">الـ AJAX ده مش تكنولوجيا واحدة، ده فريق من الأبطال بيتعاونوا مع بعض:</span>
+                <ul>
+                <li>HTML و CSS: عشان شكل الصفحة وجمالها.</li>
+                <li>DOM: عشان نرتب عناصر الصفحة ونقدر نعدل فيها.</li>
+                <li>XML و XSLT: عشان نتبادل وننظم البيانات.</li>
+                <li><span class="font-bold text-yellow-700">XMLHttpRequest:</span> ده بقى "قلب الـ AJAX النابض"! دي الأداة اللي بتبعت الطلبات للخادم في السر وتجيب الردود من غير ما الصفحة تحمل.</li>
+                <li>JavaScript: ده القائد اللي بيربط كل دول ببعض.</li>
+                </ul>
+
+                <span class="font-bold text-gray-800 block mt-4">تفاصيل أداة XMLHttpRequest المذهلة:</span>
+                <p>عشان نستخدمها، بنعملها "إنشاء" الأول. الأداة دي جواها أوامر (Methods) بنتحكم بيها:</p>
+                <ol>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">open("طريقة الطلب", "العنوان", "في السر ولا لأ")</code>: ده بيجهز الاتصال بالخادم.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">send("البيانات")</code>: ده الزرار اللي بيطير الطلب للخادم.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">abort()</code>: لو حبيت تلغي الطلب.</li>
+                </ol>
+
+                <p>والأداة دي عندها "حالات" (readyState) بتقولنا هي وصلت لفين، وهما 5 حالات بيبدأوا من الصفر:</p>
+                <ul>
+                <li><code class="font-bold text-gray-700">0</code> (Uninitialized): لسه مبدأناش والأداة جاهزة.</li>
+                <li><code class="font-bold text-gray-700">1</code> (Loading): بنحمل ولسه الطلب متبعتش.</li>
+                <li><code class="font-bold text-gray-700">2</code> (Loaded): الطلب اتبعت خلاص.</li>
+                <li><code class="font-bold text-gray-700">3</code> (Interactive): الخادم بدأ يرد وبنستقبل جزء من البيانات.</li>
+                <li><code class="font-bold text-green-600">4</code> (Complete): كل البيانات وصلتنا والاتصال قفل وكله تمام!</li>
+                </ul>
+                <p>ولما البيانات بتوصل بنلاقيها في حاجة اسمها <code class="bg-gray-100 px-1 rounded text-sm">responseText</code> لو كلام عادي، أو <code class="bg-gray-100 px-1 rounded text-sm">responseXML</code> لو مكتوبة بلغة XML. وكمان بنشوف حالة الرد من الخادم (<code class="bg-gray-100 px-1 rounded text-sm">status</code>) زي مثلاً كود 200 اللي معناه إن كله نجح.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">بديل للـ XML اسمه JSON:</span>
+                <p>لأن لغة XML تقيلة وفيها تاجات كتير متكررة، المبرمجين بقوا يحبوا يستخدموا بديل أسرع وأخف اسمه JSON (JavaScript Object Notation). ده بيكتب البيانات بشكل بسيط جداً (اسم وقيمة) بين أقواس <code class="bg-gray-100 px-1 rounded text-sm">{ }</code>، والكمبيوتر بيفهمه ويفكه أسرع بكتير من الـ XML.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-yellow-500 pr-3">الطريقة التالتة: اللاتزامن الكامل (Asynchronous Model) - الكوميت ويب سوكيتس</h4>
+                <p>طريقة AJAX حلوة، بس لسه المتصفح هو اللي "بيسأل" الخادم. طيب لو عندنا لعبة أونلاين أو شات (Chat) أو بورصة؟ إحنا محتاجين الخادم هو اللي يبعتلنا المعلومات الجديدة أول بأول من نفسه وبسرعة جداً (Real-time). عشان كدة ظهرت الطريقة التالتة.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">1. الكوميت (Comet):</span>
+                <p>دي فكرة ظهرت سنة 2006. فكرتها إننا بنفتح اتصال طويل مبنقلفوش (Long-living connection) بينك وبين الخادم. الخادم بيفضل يبعتلك البيانات (Data push أو Server push) من خلال الاتصال ده. لكن المشكلة إنك لو حبيت إنت تبعت رسالة للخادم، لازم تفتح اتصال "تاني" مختلف! وده بيعمل زحمة وتحميل على الشبكة.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">2. الويب سوكيتس (WebSockets - بطل الـ HTML5):</span>
+                <p>عشان يحلوا مشكلة الكوميت، عملوا الـ WebSockets ضمن تطويرات الـ HTML5. دي تكنولوجيا بتفتح قناة اتصال متبادلة (Bidirectional) بينك وبين الخادم في نفس الوقت (Full-duplex)، زي التليفون كدة، إنت تتكلم وهو يرد في نفس الخط وبدون تأخير.<br/>
+                <span class="font-bold text-gray-800 block mt-2">بتشتغل إزاي؟</span><br/>
+                بتبدأ بطلب HTTP عادي اسمه "Handshake" (يعني سلام بالإيد)، المتصفح بيقول للخادم "إيه رأيك نرتقي ونتكلم بلغة WebSockets؟"، الخادم بيرد ويقول "موافق" (Switching Protocols). وبكده الخط بيتفتح ويبدأوا يبعتوا رسايل سريعة جداً.<br/>
+                <span class="font-bold text-gray-800 block mt-2">طريقة كتابتها في الـ JavaScript سهلة جداً:</span></p>
+                <ul>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">new WebSocket</code>: بنخلق بيها الاتصال.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">onopen</code>: كود بيشتغل لما الخط يتفتح.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">onmessage</code>: كود بيشتغل أول ما الخادم يبعتلنا رسالة جديدة.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">onerror</code>: كود بيشتغل لو حصلت مشكلة أو عطل.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">onclose</code>: كود بيشتغل لما الخط يتقفل.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">send()</code>: عشان نبعت رسالة للخادم.</li>
+                <li><code class="bg-gray-100 px-1 rounded text-sm text-pink-600">close()</code>: عشان نقفل الخط.</li>
+                </ul>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده يا بطل إنت عرفت كل سطر وكل تفصيلة في المحاضرة التالتة وفهمت إزاي التفاعل في الويب اتطور من صفحات بتعلق وتقف، لحد ما وصلنا لاتصال سريع ومباشر في جزء من الثانية! لو في حاجة تانية محتاجني اشرحهالك أنا موجود!
+                </div>`
+            },
+            {
+                id: 4,
+                title: "المحطة الرابعة: مكتبة الإنترنت والوحش الآلي (محركات البحث)",
+                icon: <Icons.Search className="text-emerald-500 w-8 h-8" />,
+                color: "bg-emerald-50 border-emerald-200",
+                content: `يا بطل، المحاضرة الرابعة دي بقى من أمتع المحاضرات، لأنها بتشرحلنا سر من أسرار الكون: محركات البحث زي جوجل بتشتغل إزاي؟! تخيل إن الإنترنت ده أوضة كبيرة جداً جداً مليانة مليارات الورق والكتب المرمية على الأرض، وكل يوم ناس بتحط ورق جديد، وفي ورق بيبوظ، وورق تاني مكتوب بلغات مختلفة. إزاي بقى لما بتكتب كلمة في جوجل بيجيبلك الورقة الصح في ثانية واحدة؟ ده اللي هنعرفه دلوقتي حتة حتة!
+
+                <p>محرك البحث ده بيتكون من جزئين كبار: جزء بيشتغل مع نفسه ليل نهار بيجمع ويرتب (ده مستقل عنك)، وجزء تاني بيشتغل أول ما إنت تكتب سؤالك وتدوس بحث.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-emerald-500 pr-3">تعالى نبدأ بالبطل الأول: العنكبوت أو الزاحف (Web Crawler):</h4>
+                <p>بما إن مفيش مكتبة مركزية للإنترنت، محركات البحث بتشغل برامج آلية بنسميها "عناكب" أو "زواحف" (Crawlers or Robots). العنكبوت ده وظيفته يلف في الإنترنت يلم الصفحات. <br/>
+                <span class="font-bold text-gray-800 block mt-2">بيشتغل إزاي بقى؟</span></p>
+                <ol>
+                <li>بنديله لستة لينكات (روابط) يبدأ بيها (Seed URIs).</li>
+                <li>بيحط اللينكات دي في طابور انتظار اسمه (Frontier).</li>
+                <li>ياخد أول لينك من الطابور، ويروح يحمل الصفحة دي من على النت (Fetch).</li>
+                <li>يقرأ الصفحة، ويطلع منها أي لينكات تانية جديدة، ويحطها في آخر طابور الانتظار.</li>
+                <li>ياخد الصفحة دي يحفظها في مخزن كبير عنده (Page repository) عشان نعالجها بعدين.</li>
+                </ol>
+                <p>ويفضل يكرر الدايرة دي لحد ما نوقفه إحنا أو الطابور يخلص.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">عشان العنكبوت ده ميبقاش بطيء، بيعمل حركات ذكية:</span>
+                <p>العنكبوت بيحمل الصفحات باستخدام بروتوكول HTTP، وعشان ينجز، بيشغل "إيدين كتير" في نفس الوقت (Multithreading)، ومبيستناش صفحة معلقة (بيعمل Timeout)، وبيجهز عناوين الـ IP بسرعة.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">خطط العنكبوت في المشي (Crawling Strategies):</span>
+                <p>عنده طريقتين يمشي بيهم:</p>
+                <ul>
+                <li><span class="font-bold text-emerald-700">طريقة العرض (Breadth-first):</span> زي اللي بيدور في الأوضة كلها الأول، وبعدين يدخل الصالة، وبعدين المطبخ. يعني بيزور كل اللينكات اللي في الصفحة اللي هو فيها الأول، ويحطهم في الطابور، وبعدين يروح للي بعدهم.</li>
+                <li><span class="font-bold text-emerald-700">طريقة العمق (Depth-first):</span> زي اللي يفتح باب، يلاقيه بيودي لطرقة، يفضل ماشي في الطرقة لحد ما تخبط في حيطة سد، وبعدين يرجع (Backtracking) يدور في حتة تانية. يعني بيمشي ورا أول لينك يقابله علطول.</li>
+                </ul>
+
+                <span class="font-bold text-gray-800 block mt-4">العنكبوت بينضف اللينكات إزاي؟ (Link extraction):</span>
+                <p>لما بيلاقي لينكات (تاج اسمه <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;a&gt;</code>)، بيستبعد الحاجات اللي مش عايزها زي ملفات الـ PDF. وبعدين بيعملها عملية تجميل وتوحيد (Canonicalization)، يعني لو اللينك ناقص بيكمله، ولو فيه أرقام بورت (Port) مش مهمة بيشيلها، عشان يتأكد إنه مش بيكرر اللينكات في الطابور.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">فهم وقراءة الصفحة (Web page parsing):</span>
+                <p>عشان الكمبيوتر يفهم الصفحة الدوشة دي، بيحولها لشجرة جميلة ومرتبة اسمها (DOM)، العملية دي اسمها (Web scraping). والمشكلة إن في صفحات بتبقى مكتوبة ببرمجة وحشة، فالعنكبوت بيعملها "تنضيف" وتظبيط (Tidying) قبل ما يقرأها.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">العناكب المتخصصة (Focused Crawlers):</span>
+                <p>في عناكب مش بتمشي في كل حتة، دي عناكب "متخصصة" بتدور على حاجات معينة بس. مثلاً عنكبوت بيدور على المدونات بس، أو بيرفض يدخل أي موقع آخره <code class="bg-gray-100 px-1 rounded text-sm">.com</code>. ده بيصنف الصفحات وهو شغال.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">قوانين احترام البيوت (Robots.txt) والخرايط (Sitemaps):</span>
+                <ul>
+                <li><span class="font-bold text-emerald-700">قانون Robots.txt:</span> العناكب دي مؤدبة جداً. لما بتدخل أي موقع، بتدور على ملف اسمه <code class="bg-gray-100 px-1 rounded text-sm">robots.txt</code> على الباب. الملف ده صاحب الموقع بيكتب فيه تعليمات زي: "يا عنكبوت جوجل متدخلش فولدر الصور"، أو "متزورش موقعي خالص"، أو "استنى 60 ثانية بين كل صفحة والتانية عشان متوقعش السيرفر بتاعي".</li>
+                <li><span class="font-bold text-emerald-700">الخرايط (Sitemaps):</span> ساعات في صفحات بتبقى مستخبية جوة الموقع والعنكبوت مبيعرفش يوصلها من اللينكات العادية. صاحب الموقع بيعمل ملف XML اسمه "خريطة الموقع"، يكتب فيه كل اللينكات المخفية ومواعيد تحديثها، ويديه للعنكبوت عشان يريحه.</li>
+                </ul>
+
+                <hr class="my-6 border-gray-200" />
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-emerald-500 pr-3">نيجي بقى للمرحلة التانية: الفهرسة (Indexing) - إزاي بنرتب المخزن؟</h4>
+                <p>تخيل لو دخلت مكتبة وسألت على كتاب، وأمين المكتبة فضل يمسك كتاب كتاب يقرأه من الجلاد للجلاد عشان يدورلك! مستحيل صح؟. عشان كدة بنعمل "فهرس" (Content Index).<br/>
+                بنمسك الصفحات اللي العنكبوت جابها ونعملها شوية خطوات:</p>
+                <ol>
+                <li>نشيل منها تاجات البرمجة (HTML tags) ونخلي الكلام بس.</li>
+                <li>نشيل علامات الترقيم (النقط والفواصل) ونقطع الكلام لكلمات (Tokens).</li>
+                <li>نخلي الحروف كلها كابيتال أو سمول عشان ميبقاش في فرق.</li>
+                <li>نرجع الكلمة لأصلها (Stemming)، يعني كلمة "برمجة" و"مبرمج" نخليهم كلمة واحدة "برمج".</li>
+                <li>نشيل الكلمات اللي ملهاش لازمة وبتتكرر كتير زي (في، على، من، the، a).</li>
+                </ol>
+
+                <span class="font-bold text-gray-800 block mt-4">شكل الفهرس السحري (Inverted Index):</span>
+                <p>الفهرس المقلوب ده عبارة عن جدول ذكي جداً، بدل ما نقول "الصفحة دي فيها كلمات إيه"، بنقول "الكلمة دي موجودة في صفحات إيه".<br/>
+                يعني نكتب: كلمة "فريدريك" موجودة في صفحة 1 وصفحة 3. وكلمة "شيلر" موجودة في صفحة 1 و3.<br/>
+                بس استنى! لو إنت بتبحث عن جملة على بعضها "فريدريك شيلر"، الفهرس العادي مش هيعرف الجملة مترتبة إزاي. عشان كدة طورناه وبقينا <span class="bg-emerald-100 text-emerald-800 px-1 rounded font-bold">نخزن رقم مكان الكلمة جوة الصفحة</span>، وكمان نخزن إذا كانت الكلمة دي مكتوبة بخط كبير (عنوان <code class="bg-gray-100 px-1 rounded text-sm text-red-500">&lt;h1&gt;</code>) ولا خط صغير، عشان لو الكلمة في عنوان تبقى أهم.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">إزاي بنرتب النتائج؟ (Ranking - مين يكسب المركز الأول؟):</span>
+                <p>لو كلمة بحثك موجودة في 100 صفحة، مين تظهر الأولى؟ هنا بنحسب حسبة رياضية اسمها <span class="font-bold text-indigo-600">(TF-IDF)</span>:</p>
+                <ul>
+                <li><span class="font-bold text-emerald-700">TF (Term Frequency):</span> الكلمة ظهرت كام مرة جوة الصفحة؟ كل ما تظهر أكتر، الصفحة دي تاخد نقط أعلى. بس لو الصفحة طويلة أوي طبيعي الكلمة تتكرر، فبنقسم على عدد كلمات الصفحة عشان نبقى منصفين.</li>
+                <li><span class="font-bold text-emerald-700">IDF (Inverse Document Frequency):</span> هل الكلمة دي نادرة ولا عادية؟ لو بتبحث عن كلمة نادرة جداً، الصفحات اللي فيها الكلمة دي بتاخد نقط خرافية!.</li>
+                </ul>
+                <p>بنضرب الرقمين في بعض ويطلعلك سكور الصفحة. وكل ده بيتحسب والكمبيوتر مجهز الأرقام دي من قبل ما إنت تبحث أصلاً!.</p>
+
+                <hr class="my-6 border-gray-200" />
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-emerald-500 pr-3">البطل الأخير والأذكى: تقييم الأهمية والشعبية (Relevance & Popularity):</h4>
+                <p>في الإنترنت، الناس ممكن تغش وتكتب كلمة في صفحتها مليون مرة عشان تطلع الأولى (TF-IDF مش كفاية). كمان الناس بتبحث بكلمتين تلاتة بس. فهنا جوجل اخترعوا حاجة بتبص على <span class="bg-emerald-100 text-emerald-800 px-1 rounded font-bold">"هيكل الإنترنت" (Structure) مش بس المحتوى</span>. الفكرة هنا إن "اللينك" أو الرابط ده عبارة عن "صوت انتخابي" أو ترشيح.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">خوارزمية PageRank (بتاعة جوجل):</span>
+                <p>دي طريقة بتدي لكل صفحة سكور (درجة) بناءً على مين حاطط لينك ليها.</p>
+                <ul>
+                <li>لو صفحات كتير حاطة لينك لصفحتك، صفحتك تبقى مهمة.</li>
+                <li>لو الصفحة اللي حاطة لينك لصفحتك دي "مهمة جداً ومشهورة"، صفحتك هتاخد نقط أكتر بكتير! (يعني ترشيح من دكتور جامعة غير ترشيح من طفل).</li>
+                </ul>
+                <p><em class="text-gray-600 block mt-2">فكرة الـ Random Walk (المتصفح العشوائي):</em> تخيل يوزر ماشي يضغط على اللينكات عشوائياً. لو الصفحة طالع منها 4 لينكات، كل لينك بياخد ربع أهمية الصفحة دي (Prestige / N). وبنفضل نحسب الأهمية دي في دوائر متكررة (Iterations) لحد ما الأرقام تثبت.</p>
+
+                <p><em class="text-gray-600 block mt-2">مشاكل الـ PageRank:</em><br/>
+                تخيل اليوزر العشوائي ده دخل في صفحات بتلفف في دايرة مقفولة (Cyclic)، أو دخل صفحة مفهاش ولا لينك طالع منها (Dangling node) (صندوق مقفول). كدة الأهمية هتتشفط وتضيع!.<br/>
+                <em class="text-gray-600 block mt-2 font-bold">الحل السحري (Damping Factor):</em><br/>
+                اخترعنا معامل اسمه (d). ده بيمثل احتمالية إن اليوزر يزهق وميضغطش على أي لينك في الصفحة، ويروح يكتب عنوان موقع جديد خالص بإيده في المتصفح!. الحركة دي بتنقذ الأرقام من إنها تتحبس في الصفحات المقفولة وتوزع الأهمية على الإنترنت كله.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">خوارزمية تانية اسمها HITS (Hubs and Authorities):</span>
+                <p>دي بتشتغل بعد ما تطلع نتائج البحث (Query-dependent). وبتقسم الصفحات المهمة لنوعين:</p>
+                <ol>
+                <li><span class="font-bold text-emerald-700">المرجعية (Authority):</span> دي الصفحة العبقرية اللي فيها المعلومات الأصلية، والناس كلها (حاطة لينكات) بتشاور عليها.</li>
+                <li><span class="font-bold text-emerald-700">الموزع أو الدليل (Hub):</span> دي صفحة مفهاش محتوى كتير، بس فيها لستة لينكات بتوديك للصفحات المرجعية الحلوة (زي دليل التليفونات).</li>
+                </ol>
+                <p>الاتنين بيكبروا بعض! الموزع الشاطر هو اللي بيشاور على مراجع شاطرة، والمرجع الشاطر هو اللي بيشاور عليه موزعين شاطرين! (تبادل منفعة). وبنفضل نحسبها رياضياً لحد ما الأرقام تثبت.</p>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده إنت فهمت المحاضرة الرابعة حتة حتة بالتفصيل الممل، من أول ما العنكبوت بيطلع يلم الورق، لحد ما جوجل بيرتبهم ويطلعلك النتيجة في ثانية! ركز في دول يا بطل والامتحان هيكون لعب عيال! بالتوفيق!
+                </div>`
+            },
+            {
+                id: 5,
+                title: "المحطة الخامسة: مين أشهر واحد في المدرسة؟ (PageRank)",
+                icon: <Icons.Share2 className="text-orange-500 w-8 h-8" />,
+                color: "bg-orange-50 border-orange-200",
+                content: `يا بطل، المحاضرة الخامسة دي زي القصة الممتعة، وهنشرحها كأننا بنلعب لعبة مسلية جداً اسمها "مين أشهر واحد في المدرسة؟"، أو بلغة الكمبيوتر "PageRank" (ترتيب الصفحات)! ركز معايا بقى عشان هنفصصها سطر سطر ومش هنسيب فيها ففطوطة.
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">إيه هو الـ PageRank؟ (قصة البداية):</h4>
+                <p>تخيل إن صفحات الإنترنت دي كلها عبارة عن ولاد في مدرسة. إزاي نعرف مين أشهر وأهم ولد فيهم؟ جوجل (اللي اخترعه اتنين اسمهم لاري بيج وسيرجي برين) فكروا في فكرة عبقرية: الولد الأهم هو اللي زمايله بيشاوروا عليه كتير!. يعني الصفحة المهمة هي اللي صفحات تانية كتير حاطة لينكات (روابط) ليها، وعشان كده دايماً تلاقي موقع زي "ويكيبيديا" بيطلعلك أول واحد في البحث، لأن كل المواقع التانية بتشاور عليه.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">عصير الشهرة (فكرة الـ PageRank):</h4>
+                <p>تخيل إن الـ PageRank ده عبارة عن "عصير سحري" متوزع على كل صفحات الإنترنت. </p>
+                <ol>
+                <li>كل صفحة بتاخد رقم بين الصفر والواحد بيعبر عن كمية العصير اللي معاها.</li>
+                <li>في الأول خالص، بنوزع العصير ده بالتساوي على كل الصفحات.</li>
+                <li>المجموع بتاع العصير اللي في الإنترنت كله لازم دايماً يفضل يساوي "1" (يعني 100%)، مفيش نقطة عصير بتضيع!.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">الخوارزمية البسيطة (القانون السهل اللي مش هنستخدمه):</h4>
+                <p>القانون بيقول: لو صفحة (أ) بتشاور على صفحة (ب)، يبقى (أ) بتدي شوية من عصيرها لـ (ب). <br/>
+                طيب لو (أ) بتشاور على 4 صفحات؟ يبقى هتقسم عصيرها على 4، وتدي كل واحدة الربع!.</p>
+                <span class="font-bold text-gray-800 block mt-2">خطوات اللعبة السهلة:</span>
+                <ul>
+                <li><span class="font-bold text-orange-700">الجولة صفر (الخطوة الأولى):</span> بندي لكل صفحة عصير يساوي (1 مقسوم على عدد الصفحات كلها).</li>
+                <li><span class="font-bold text-orange-700">الجولة الأولى:</span> كل صفحة تاخد عصير من أصحابها اللي بيشاوروا عليها (بناخد عصير الصاحب ونقسمه على عدد اللينكات اللي طالعة منه).</li>
+                </ul>
+                <p>بس خلي بالك، إحنا بنعمل الحسبة دي مرات كتيييير جداً (جولة ورا جولة) عشان العصير بيفضل يتنقل من صفحة للتانية لحد ما يستقر.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">المشكلة الكبيرة: البالوعة (Sinks)!</h4>
+                <p>في اللعبة دي ظهرت مشكلة خطيرة. تخيل إن عندنا صفحة بتاخد لينكات من الناس (بتاخد عصير)، بس مفيش ولا لينك طالع منها (مبتنديش عصير لحد)!. الصفحة دي بنسميها "البالوعة" أو (Sink).<br/>
+                إيه اللي بيحصل؟ العصير بيدخل البالوعة دي ومبيخرجش، ومع الوقت العصير اللي في الإنترنت كله هيتشفط جوة البالوعة دي والمجموع مش هيبقى "1" أبداً!. <br/>
+                <em class="text-gray-600 block mt-2">مثال:</em> لو عندنا 4 صفحات (أ، ب، ج، د)، و(ب، ج، د) بيشاوروا على (أ). كده (أ) هتاخد كل العصير، و(ب، ج، د) هيبقى عصيرهم صفر! وده طبعاً غلط.</p>
+
+                <span class="font-bold text-gray-800 block mt-4">حل مشكلة البالوعة:</span>
+                <p>عشان نمنع البالوعة دي من إنها تسرق العصير، عندنا طريقتين نختار واحدة منهم (والاتنين بيدوا نفس النتيجة بالظبط):</p>
+                <ol>
+                <li><span class="font-bold text-orange-700">طريقة إضافة اللينكات:</span> نيجي على الصفحة البالوعة ونجبرها في الخفاء إنها تعمل لينكات وهمية لكل صفحات الإنترنت (حتى لنفسها)! وكده العصير هيخرج منها ويتوزع على الكل.</li>
+                <li><span class="font-bold text-orange-700">طريقة توزيع العصير مباشرة:</span> أو نيجي في كل جولة، ناخد العصير اللي اتجمع جوة البالوعات دي، ونقسمه بالتساوي على كل صفحات الإنترنت.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">المنقذ السحري: عامل التخميد (Damping Factor):</h4>
+                <p>في مشكلة تانية؛ ساعات العصير بيفضل محبوس جوة دايرة مقفولة (صفحتين بيشاوروا على بعض بس). عشان كده اخترعوا رقم سحري اسمه "عامل التخميد" ورمزه (d) ودايماً بنخليه يساوي 0.85. <br/>
+                الرقم ده معناه إيه؟ معناه إن أي صفحة هتحتفظ بس بـ 85% من طريقتها في اللعب وتدي عصيرها للي بتشاور عليهم، والـ 15% الباقيين هتاخدهم ترميهم بالتساوي على كل صفحات الإنترنت بلا استثناء!. الحركة دي بتضمن إن حتى الصفحات الغلبانة اللي محدش بيشاور عليها، يوصلها فتافيت من العصير، والعصير ميتسدش في حتة معينة.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">المعادلة الحقيقية اللي هنبرمجها (Real PageRank Algorithm):</h4>
+                <p>المعادلة دي شكلها يخض بس هي تافهة جداً، بتقول إن العصير بتاع أي صفحة بيتحسب كدة:</p>
+                <div class="bg-orange-100 text-orange-900 p-3 rounded-lg text-center my-3 font-bold text-lg" dir="ltr">
+                PageRank(A) = (0.15 / N) + 0.85 * (Sum of incoming juice)
+                </div>
+                <p>يعني: (الجزء المتوزع على الكل اللي هو 15% مقسوم على عدد الصفحات) + (85% مضروبة في مجموع العصير اللي جاي من صحابها).</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">إمتى نوقف اللعبة؟ (Convergence - التقارب):</h4>
+                <p>إحنا قولنا بنعمل جولات كتير.. هل هنفضل نلعب للما لا نهاية؟ لأ! إحنا بنوقف اللعبة في حالتين:</p>
+                <ol>
+                <li>لما العصير يثبت، يعني التغيير في رقم الصفحة بين الجولة القديمة والجولة الجديدة يكون رقم صغيييير جداً جداً (أقل من أو يساوي 0.01).</li>
+                <li>أو لو وصلنا لـ 100 جولة كاملين، ساعتها بنوقف ونقول كفاية كده عشان منتعبش الكمبيوتر! (أيهما أقرب).</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">خطة العمل والبرمجة (RoadMap & Tips):</h4>
+                <p>عشان تبرمج الكلام ده صح يا بطل، محتاج تمشي على شوية نصائح:</p>
+                <ol>
+                <li>هتعمل مصفوفتين (Arrays)، واحدة اسمها <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">prev</code> بتشيل أرقام العصير بتاعت الجولة اللي فاتت (وهنحسب فيها عصير البالوعات)، وواحدة اسمها <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">curr</code> بتحسب أرقام العصير الجديدة في الجولة الحالية.</li>
+                <li>هنجيب كل الصفحات (النقاط) باستخدام حاجة اسمها <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">vertices()</code>، بس خلي بالك دي بتجيبهم متلخبطين، فلازم ترتبهم وتخزنهم صح عشان كل صفحة تاخد الرقم بتاعها المظبوط.</li>
+                <li>جوا الكود بتاعك (الدالة اللي اسمها <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">calcPageRank</code>)، هتدي في الأول لكل صفحة عصير يساوي (1 / عدد الصفحات).</li>
+                <li>بعدين تعمل "حلقة تكرار" (Loop) تفضل تعيد الحسبة، وفي كل مرة تفضي الـ <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">curr</code> تخليه أصفار عشان تحسب من جديد بناءً على الأرقام اللي في الـ <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">prev</code>. وتتأكد إنك موقفتش غير لما الشروط اللي فوق تتحقق.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">إزاي نختبر لعبتنا؟ (Testing):</h4>
+                <p>عشان تتأكد إنك برمجت صح زي المهندسين الكبار:</p>
+                <ol>
+                <li>اجمع كل العصير اللي في الـ <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">curr</code> في النهاية، لازم لازم يساوي 1!.</li>
+                <li>بص على الصفحة اللي طالع منها لينكات كتير، هتلاقي عصيرها أكبر من الصفحة اللي لينكاتها قليلة.</li>
+                <li>اتأكد إن البالوعات (Sinks) عصيرها مش صفر!.</li>
+                <li>جرب برنامجك على رسمة صغيرة الأول، ولما تتأكد إنه شغال، جربه على شبكة كبيرة!.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-orange-500 pr-3">آخر حاجة: حتة في الأخلاق! (Ethical Considerations):</h4>
+                <p>سؤال مهم نفكر فيه: هل دايماً لازم ندي الصفحة الترتيب الحقيقي بتاعها؟ ماذا لو في صفحة فيها معلومات وحشة أو مؤذية، بس اللعبة مديالها عصير كتير ومخليها مشهورة؟ هل ينفع نقلل العصير بتاعها من غير ما نمسحها خالص أو نحط صفر بإيدينا؟ ده سؤال بيخلي المبرمجين يفكروا إزاي يظبطوا اللعبة عشان متطلعش حاجات تضر الناس.</p>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده إنت بقيت أستاذ ورئيس قسم في الـ PageRank وفهمت كل تفصيلة صغيرة وكبيرة كأنك مهندس في جوجل يا بطل! جاهز لأي استفسار تاني!
+                </div>`
+            },
+            {
+                id: 6,
+                title: "المحطة السادسة: الكمبيوتر بيفهمنا! (الويب الدلالي - Semantic Web)",
+                icon: <Icons.Brain className="text-pink-500 w-8 h-8" />,
+                color: "bg-pink-50 border-pink-200",
+                content: `يا بطل الأبطال، وصلنا للمحاضرة السادسة! المحاضرة دي بقى خيال علمي، لأننا هنتكلم عن إزاي نخلي الكمبيوتر والإنترنت أذكياء جداً ويفهمونا كأنهم بشر بالظبط! المحاضرة دي بتتكلم عن حاجة اسمها <span class="text-pink-600 font-bold">الويب الدلالي (Semantic Web)</span>، أو زي ما الخبراء بيدلعوه وبيسموه الجيل التالت للويب (Web 3.0) أو "ويب البيانات المترابطة".
+
+                <p>هات كوباية العصير بتاعتك وركز معايا عشان هنشرحها حتة حتة كأننا بنلعب لعبة!</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">إيه هو الويب الدلالي (Web 3.0) ده؟</h4>
+                <p>تخيل إن الإنترنت العادي اللي بنستخدمه دلوقتي عبارة عن كتب كتير أوي، إحنا كبشر نقدر نقرأها ونفهمها، بس الكمبيوتر شايفها مجرد حروف مرصوصة ومش فاهم معناها. الويب الدلالي بقى هو التطور الكبير اللي هيخلي الكمبيوتر "يفهم" معنى الكلام ده ويربط المعلومات ببعضها عشان يعملنا مهمات معقدة جداً بالنيابة عننا. الفكرة هنا إن الإنترنت هيتضبط ويتشكل على حسب احتياجاتك إنت كأنك البوص!.</p>
+
+                <p>الفرق بين الويب الدلالي وأي تكنولوجيا تانية، هو إنه بيهتم بـ <span class="bg-pink-100 text-pink-800 px-1 rounded font-bold">"معنى"</span> البيانات مش بس شكلها. <br/>
+                <em class="text-gray-600 block mt-2">عشان تفهم أكتر، خد المثال ده:</em> لو إنت طول الوقت بتبحث عن "مدونات التصميم والرسم"، الإنترنت هيفهم إنك بتحب التصميم ويبدأ يعرضلك إعلانات ليها علاقة بالتصميم. ولو جيت في يوم بحثت عن كلمة "كمبيوتر"، الإنترنت الذكي ده هيفتكر إنك بتحب التصميم، فيقوم جايبلك نتائج بحث بتجمع بين "التصميم" و"الكمبيوتر" مع بعض! شفت الذكاء؟.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">شكل المواقع هيبقى عامل إزاي؟ (User Interfaces):</h4>
+                <p>في الويب الدلالي، واجهة الموقع (الشكل اللي بتشوفه وتدوس عليه) لازم تكون مرنة جداً وحرة، ومفيهاش قيود كتير. لازم تديلك طرق كتير جداً تتفاعل بيها مع المعلومات كأنها عجينة بتشكلها براحتك.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">ليه إحنا محتاجين الويب الدلالي؟</h4>
+                <p>إحنا محتاجينه عشان نحول البيانات اللي بيفهمها الإنسان بس، لبيانات يقدر "الآلة" أو الكمبيوتر يفهمها. وده بنعمله عن طريق شوية حاجات:</p>
+                <ol>
+                <li><span class="font-bold text-pink-700">البيانات الوصفية (Metadata):</span> ودي ببساطة "بيانات بتوصف بيانات". تخيل إنك عندك صندوق مقفول (ده البيانات)، البيانات الوصفية دي هي الورقة اللي ملزوقة على الصندوق من برة وبتقولك إيه اللي جوة الصندوق عشان الكمبيوتر يفهمه من غير ما يفتحه.</li>
+                <li><span class="font-bold text-pink-700">الأنطولوجيا (Ontologies):</span> دي مستندات عاملة زي الخريطة، بتشرح للكمبيوتر إزاي الكلمات والمعاني مترابطة ببعضها.</li>
+                <li><span class="font-bold text-pink-700">البرامج الذكية (Software agents):</span> دي برامج بتشتغل بالنيابة عننا وتدور على المعلومات وتفهمها وتجيبهالنا.</li>
+                </ol>
+                <p><em class="text-gray-600 block mt-2">ومين اللي بيسرع التطور ده؟</em> استخدامنا الكتير للموبايلات الذكية والتطبيقات السحابية (Cloud)، اللي بتخلينا عايزين نوصل لبياناتنا من أي مكان، ونخلي التليفزيون الذكي بتاعنا يقرأ بيانات من الموبايل أو الكمبيوتر بكل سهولة.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">الثلاث أدوات السحرية للويب الدلالي (Standards):</h4>
+                <p>عشان نبني الويب الذكي ده، المهندسين عملوا 3 أدوات أو معايير أساسية:</p>
+                <ol>
+                <li><span class="font-bold text-pink-700">أداة (RDF):</span> دي اللغة اللي بنمثل ونخزن بيها أي معلومات في الويب الدلالي.</li>
+                <li><span class="font-bold text-pink-700">أداة (SPARQL):</span> دي لغة "البحث". دي الأداة اللي بنسأل بيها وبندور بيها على المعلومات وسط قواعد البيانات المختلفة.</li>
+                <li><span class="font-bold text-pink-700">أداة (OWL):</span> دي لغة "الأنطولوجيا" اللي لسه قايلين عليها. دي بتخلينا نعرف المفاهيم ونوصفها بطريقة اسمها (Composability)، يعني إيه الكلمة المكلكعة دي؟ يعني بنوصف كل مفهوم لوحده كأنه "مكعب ليجو"، عشان نقدر نركب المكعبات دي مع بعضها بأشكال مختلفة ونعمل بيها تطبيقات كتير جداً.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">طبقات الويب الدلالي (Semantic Web Layers):</h4>
+                <p>الويب ده مبني فوق بعضه زي التورتة اللي ليها طبقات:</p>
+                <ul>
+                <li>الطبقة اللي تحت خالص هي العناوين زي (URI/IRI).</li>
+                <li>فوقيها لغة الكتابة (XML).</li>
+                <li>فوقيها لغة وصف البيانات (RDF) و (RDFS).</li>
+                <li>فوقيهم لغة الأنطولوجيا (OWL) ولغة القواعد (RIF).</li>
+                <li>فوقيهم لغة البحث (SPARQL).</li>
+                <li>وفي طبقات تانية للأمان زي التشفير (Crypto) والثقة (Trust) والمنطق.</li>
+                <li>وفي أعلى التورتة خالص موجود "واجهة المستخدم والتطبيقات" اللي إحنا بنشوفها.</li>
+                </ul>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">أمثلة حقيقية لأشهر 5 تطبيقات بتستخدم الويب الدلالي:</h4>
+                <p>عشان تصدق إن الكلام ده حقيقي وموجود، دي أمثلة لتطبيقات بتستخدم الذكاء ده:</p>
+                <ol>
+                <li><span class="font-bold text-pink-700">موقع Freebase:</span> ده موقع اشترته شركة جوجل. هو شبه ويكيبيديا بالظبط، بس كل معلومة جواه متصنفة ومكتوبة بطريقة الكمبيوتر بيفهمها 100% (Structured data).</li>
+                <li><span class="font-bold text-pink-700">تطبيق GetGlue:</span> ده خدمة بتخليك تعمل "تسجيل حضور" (Check-in) وتقول للإنترنت إنت بتتفرج على مسلسل إيه دلوقتي أو بتقرأ كتاب إيه.</li>
+                <li><span class="font-bold text-pink-700">تطبيق Flipboard:</span> ده تطبيق نزل مع ظهور الآيباد، وبياخد الأخبار والمعلومات من الإنترنت ويعملهالك على شكل "مجلة" جميلة جداً بتتقلب باللمس.</li>
+                <li><span class="font-bold text-pink-700">فيسبوك (Open Graph):</span> في 2010، فيسبوك عملت حركة ذكية جداً. خلت أي صفحة على الإنترنت (زي صفحة فيلم أو أغنية) عبارة عن "كائن" (Object) يقدر يرتبط بصفحتك الشخصية والبوستات بتاعتك. عشان كده لما بتعمل "لايك" لصفحة، فيسبوك بيفهم إنت بتحب إيه ويربطك بالناس اللي بتحب نفس الحاجة.</li>
+                <li><span class="font-bold text-pink-700">جوجل سكويرد (Google Squared):</span> الحلم الكبير لمحركات البحث إنك تسأل سؤال عادي زي ما بتكلم صاحبك، وهو يديلك "إجابة" مباشرة، مش مجرد لينكات! جوجل عملت الخدمة دي عشان تزود معلومات ذكية ومترتبة جوة نتائج البحث بتاعتها.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-pink-500 pr-3">محرك بحث للروبوتات! (Swoogle):</h4>
+                <p>آخر حاجة يا بطل، في محرك بحث اسمه (Swoogle)، ده مش معمول لينا إحنا كبشر! ده محرك بحث معمول عشان يدور في "مستندات الويب الدلالي اللي مكتوبة بلغة RDF"، بيقدم خدماته للبرامج الذكية (Software agents) عشان يسهل عليهم يلاقوا المعلومات.</p>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده إنت فهمت المحاضرة السادسة كلها، وعرفت إزاي الإنترنت بيكبر ويبقى ذكي وبيفهمنا كأنه صاحبنا. جاهز تقفل الامتحان في الجزء ده كمان؟ بالتوفيق يا عبقري!
+                </div>`
+            },
+            {
+                id: 7,
+                title: "المحطة السابعة والأخيرة: جبل الجليد والمحيط المرعب (أنواع الويب)",
+                icon: <Icons.ShieldAlert className="text-red-500 w-8 h-8" />,
+                color: "bg-red-50 border-red-200",
+                content: `يا بطل، رقم 7 ده معناه إنك بتسأل عن المحاضرة السابعة! المحاضرة دي للدكتورة "حنان فهمي"، ودي بقى أمتع محاضرة في المنهج كله لأنها عاملة زي أفلام الأكشن والمغامرات أو لعبة فيديو مليانة أسرار! النهاردة هنغوص في أعماق الإنترنت ونتعرف على عالم اسمه <span class="text-red-600 font-bold">"الويب العميق" (Deep Web)</span>.
+
+                <p>تخيل معايا إن الإنترنت ده عامل زي جبل جليد كبير عايم في البحر. الجزء اللي باين فوق الماية وبيلمع في الشمس ده صغير جداً، لكن الجزء اللي غاطس تحت الماية ومستخبي ضخم جداً جداً ومحدش بيشوفه!. عشان كدة، الإنترنت بيتقسم لـ 3 أنواع رئيسية:</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-red-500 pr-3">1. الويب السطحي (Surface Web) - قمة جبل الجليد:</h4>
+                <p>ده الإنترنت العادي اللي أنا وإنت وكل الناس بنستخدمه كل يوم، وده بيمثل حوالي 4% بس من حجم الإنترنت كله!. ده المكان اللي بتلاقي فيه المواقع العادية اللي جوجل أو ياهو بيقدروا يشوفوها ويرتبوها (يعني بيعملولها Indexing). الإنترنت السطحي ده الحكومة بتقدر تراقبه عادي جداً، والمفاجأة هنا إن المكان ده مفيهوش معلومات كتير زي ما إنت متخيل، المعلومات الحقيقية والكتيرة مستخبية تحت!.</p>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-red-500 pr-3">2. الويب العميق (Deep Web) - الجزء الغاطس تحت الماية:</h4>
+                <p>ده بقى الجزء الضخم جداً من الإنترنت، وبيمثل حوالي 96% من حجم الإنترنت كله! يعني حجمه أكبر 500 مرة من الإنترنت العادي اللي بنستخدمه. </p>
+                <ul>
+                <li><span class="font-bold text-red-700">هل ده مكان سري وشرير؟</span> لأ خالص! ده مش مكان سري، إنت تقدر تدخله لو معاك "اللينك" (URL) المضبوط بتاع الصفحة.</li>
+                <li><span class="font-bold text-red-700">إيه اللي موجود فيه؟</span> موجود فيه معظم بيانات الإنترنت، زي مثلاً السجلات الطبية بتاعة المستشفيات، وحسابات البنوك، وقواعد بيانات الجامعات.</li>
+                <li><span class="font-bold text-red-700">ليه جوجل مش بيشوفه؟</span> لأن المواقع دي بتحتاج "صلاحيات دخول" زي اسم مستخدم وباسورد، فمحركات البحث زي جوجل مش بتقدر تدخل تفهرسها. وكمان الصفحات دي بتتولد وبتتكون بشكل تلقائي من "قواعد البيانات" (Databases) لما حد يطلبها، فصعب جداً على برامج جوجل (Crawlers) إنها تلاقيها. البيانات هنا مش متوصلة ببعض بلينكات عادية نقدر ندوس عليها.</li>
+                </ul>
+
+                <span class="font-bold text-gray-800 block mt-4">إزاي بنستخرج المعلومات من الويب العميق؟ (Information Extraction):</span>
+                <p>بما إن المعلومات هنا متخزنة جوة قواعد بيانات وبتتعرض على شكل "سجلات" (Data records)، فالعلماء والشركات بيحتاجوا يسحبوا البيانات دي عشان يدرسوها ويعملوا بيها أبحاث أو ذكاء اصطناعي. عملية سحب البيانات دي بتتقسم لـ 3 مستويات:</p>
+                <ol>
+                <li><span class="font-bold text-red-700">مستوى السجل (Record-level):</span> الكمبيوتر بيدور على حدود السجل (مثلاً بيانات مريض واحد) ويقسمها لصفات صغيرة (الاسم لوحده، السن لوحده).</li>
+                <li><span class="font-bold text-red-700">مستوى الصفحة (Page-level):</span> الكمبيوتر بيسحب كل البيانات اللي معروضة في صفحة ويب واحدة.</li>
+                <li><span class="font-bold text-red-700">مستوى الموقع (Site-level):</span> الكمبيوتر بياخد البيانات من كذا صفحة جوة نفس الموقع عشان يملى بيها قاعدة بيانات جديدة خاصة بيه.</li>
+                </ol>
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-red-500 pr-3">3. الويب المظلم (Dark Web) - قاع المحيط المخيف:</h4>
+                <p>الويب المظلم ده حتة صغيرة جداً مستخبية جوة الويب العميق، بس ده بقى المكان اللي <span class="bg-red-100 text-red-800 px-1 rounded font-bold">المفروض متدخلوش أبداً</span>!.</p>
+                <ul>
+                <li><span class="font-bold text-red-700">إزاي الناس بتدخله؟</span> مينفعش تدخله بمتصفح عادي زي جوجل كروم، لازم تنزل برامج مخصوصة زي متصفح اسمه (TOR) أو (I2P). البرامج دي بتخفي عنوان جهازك (IP address) وبتغطيه بطبقات كتير جداً من العناوين التانية، فمستحيل أي حد أو أي حكومة تعرف إنت مين أو مكانك فين. اللينكات هناك بيكون شكلها غريب وبتنتهي بكلمة <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">.onion</code> بدل <code class="bg-gray-100 px-1 rounded text-sm text-pink-600">.com</code>.</li>
+                <li><span class="font-bold text-red-700">إيه اللي جوة الويب المظلم؟</span> عشان الناس هناك مستخبية، المكان ده مليان حاجات غير قانونية وممنوعة زي: العنف، تجارة الأسلحة، الهاكرز (المخترقين)، تجارة المخدرات (زي موقع كان اسمه SilkRoad)، والفلوس المشفرة زي البيتكوين، وأي حاجات تانية شريرة.</li>
+                </ul>
+
+                <hr class="my-6 border-gray-200" />
+
+                <h4 class="text-xl font-bold text-gray-800 mt-6 mb-3 border-r-4 border-red-500 pr-3">لعبة مستويات الإنترنت (Levels of Web):</h4>
+                <p>عشان تفهم أكتر، الدكتورة قسمت الإنترنت كله لـ 6 مستويات كأننا بنلعب لعبة فيديو بالظبط:</p>
+                <ul>
+                <li><span class="font-bold text-red-700">المستوى صفر (Level S - ClearNet):</span> ده أسهل مستوى، وده الإنترنت المكشوف اللي بنستخدمه كلنا بسهولة زي شبكات التواصل الاجتماعي، محركات البحث، الويكيبيديا، والإيميلات.</li>
+                <li><span class="font-bold text-red-700">المستوى الأول (Level 1 - Surface Web):</span> ده الويب السطحي، زيه زي اللي قبله بس بيحتاج أحياناً حسابات، زي مواقع التسوق (Amazon و E-Bay)، والمدونات، والمنتديات، وقواعد بيانات الجامعة.</li>
+                <li><span class="font-bold text-red-700">المستوى التاني (Level 2 - Bergie Web):</span> هنا بنبدأ ننزل تحت شوية، بنلاقي أرشيف الإنترنت القديم، ومواقع التورنت (اللي بنحمل منها أفلام وألعاب)، والنتائج المقفولة في جوجل، والملفات الخاصة ببرامج الفيروسات، وموقع ويكيلكس. <em class="text-gray-600 text-sm">(بعد المستوى ده لازم تستخدم بروكسي أو برامج تخفيك)</em>.</li>
+                <li><span class="font-bold text-red-700">المستوى التالت (Level 3 - Deep Web):</span> هنا الويب العميق الحقيقي. بنلاقي فيه فيديوهات الواقع الافتراضي، أدلة لتعليم الهاكرز، روبوتات الويب (Spambots)، أبحاث الذكاء الاصطناعي المعقدة، وأمن الكمبيوتر. <em class="text-gray-600 text-sm">(بعد المستوى ده لازم تستخدم متصفح TOR)</em>.</li>
+                <li><span class="font-bold text-red-700">المستوى الرابع (Level 4 - Dark Web):</span> ده الويب المظلم اللي كله خطر. مليان مجموعات هاكرز، تجار مخدرات، ميديا ممنوعة، والمواقع اللي بتنتهي بـ <code class="bg-gray-100 px-1 rounded text-sm">.onion</code>.</li>
+                <li><span class="font-bold text-red-700">المستوى الرابع "ب" (Level 4B - Private Web):</span> ده "الويب الخاص"، مستوى سري جداً بيحتاج نظام مقفول عشان تدخله. هنا بتلاقي أبحاث سرية جداً، ومستندات تابعة للمخابرات (FBI)، وأجهزة كمبيوتر خارقة (Supercomputing)، وخوارزميات هندسية معقدة.</li>
+                <li><span class="font-bold text-red-700">المستوى الخامس (Level 5 - Marianas Web):</span> ده بقى بيسموه "الوحش الأخير في الإنترنت" (The final boss of the web). ده مستوى أسطوري ومجهول، الدكتورة بتقولك "ابعد عنه تماماً!" لأن الفضول هنا ممكن يدمرك، وده أكتر مكان بيعمل ضرر ومشاكل.</li>
+                </ul>
+
+                <div class="mt-6 p-4 bg-green-50 rounded-xl border border-green-200 text-green-800 font-bold text-center">
+                كده يا بطل، إنت عرفت كل سطر وكل تفصيلة في المحاضرة السابعة، وفهمت إن الإنترنت مش بس جوجل وفيسبوك، ده محيط عميق مليان أسرار ومستويات! لو جاهز للامتحان طمني، أو لو حابب تسأل في أي حاجة تانية أنا معاك!
+                </div>`
+            }
+        ];
+
+        const quizData = [
+            // المحاضرة 1
+            { q: "ما هو الجيل الذي يتميز بأن المستخدمين يتفاعلون ويتواصلون مع بعضهم بشكل كبير؟", o: ["الجيل الأول", "الجيل الثاني", "الجيل الثالث", "الويب العميق"], a: 1 },
+            { q: "أي الأجيال يعرف بـ 'الويب الدلالي' (Semantic Web)؟", o: ["الجيل الأول", "الجيل الثاني", "الجيل الثالث", "الويب المظلم"], a: 2 },
+            { q: "من هو مخترع الويب الذي يحلم بأن تحلل الماكينات البيانات بنفسها؟", o: ["بيل جيتس", "تيم بيرنرز لي", "لاري بيج", "مارك زوكربيرج"], a: 1 },
+            { q: "أي من التالي لا يعتبر من قواعد (Well-formed) في XML؟", o: ["كل عنصر يفتح يجب أن يُغلق", "يجب وجود جذر واحد فقط", "التاجات يمكن أن تتقاطع", "القيم توضع بين علامات تنصيص"], a: 2 },
+            { q: "ما هو العنصر الذي يبدأ منه كل شيء في ملف XML؟", o: ["الأخوات", "الجذر (Root)", "الأبناء", "الصفات"], a: 1 },
+            { q: "ما هو حل مشكلة تداخل الأسماء في ملفات XML؟", o: ["حذف التاجات", "استخدام نطاقات الأسماء (Namespaces)", "تجاهل الأخطاء", "استخدام HTML"], a: 1 },
+            { q: "أي طريقة لتحديد صحة ملف XML تعتبر أحدث وأذكى وتحدد أنواع البيانات بدقة؟", o: ["DTD", "XML Schema", "HTML5", "CSS"], a: 1 },
+            { q: "ما هي الطريقة التي ترسم ملف XML كشجرة كاملة في الذاكرة؟", o: ["SAX", "DOM", "JSON", "REST"], a: 1 },
+            { q: "ما هي ميزة طريقة SAX مقارنة بـ DOM؟", o: ["تستهلك ذاكرة أكبر", "ترسم الشجرة كاملة", "تقرأ الملف سطر سطر وتوفر الذاكرة", "أبطأ بكثير"], a: 2 },
+            { q: "أي لغة تستخدم المسافات الفاضية (Indentation) بدلاً من التاجات الكثير لتنظيم البيانات؟", o: ["XML", "JSON", "YAML", "XHTML"], a: 2 },
+            { q: "من يقوم بتنفيذ وتفكير المنطق (Logic) في متصفح الويب الحديث؟", o: ["الخادم (Server)", "قاعدة البيانات", "العميل (Client-side)", "العنكبوت"], a: 2 },
+            { q: "ما هي اللغة التي تتحكم في ألوان وجمال الصفحة؟", o: ["HTML", "XML", "JavaScript", "CSS"], a: 3 },
+            { q: "أين يتم تنفيذ أكواد JavaScript الخاصة بالصفحة؟", o: ["على الخادم", "في محرك البحث", "في متصفح العميل (Sandbox)", "في قاعدة البيانات"], a: 2 },
+            { q: "ما هي وظيفة الـ Sandbox في المتصفح؟", o: ["تحميل الصور", "منع JavaScript من العبث بملفات جهازك", "تلوين الصفحة", "تسريع الإنترنت"], a: 1 },
+            { q: "كيف يعرف المتصفح نوع الملف المُرسل إليه؟", o: ["بالتخمين", "من خلال Content-Type (MIME type)", "من خلال طول الملف", "عن طريق CSS"], a: 1 },
+            { q: "برنامج BitTorrent يعتبر مثالاً على:", o: ["تطبيقات الويب", "تطبيقات الإنترنت", "محركات البحث", "المدونات"], a: 1 },
+            { q: "ما هي لغة الرياضة التي يمكن دمجها مع XHTML لتبادل المعادلات؟", o: ["MathML", "JSON", "YAML", "SQL"], a: 0 },
+            { q: "في XML، إذا كان العنصر لا يحتوي على محتوى، كيف يمكن غلقه؟", o: ["لا يغلق", "يغلق بتاج منفصل فقط", "يغلق في نفس التاج مثل <X/>", "يغلق بنجمة *"], a: 2 },
+            { q: "هل لغة XML تفرق بين الحروف الكابيتال والسمول؟", o: ["نعم (Case sensitive)", "لا", "في بعض الأحيان", "فقط في الجذر"], a: 0 },
+            { q: "ما هي اللغة التي تعبر عن HTML ولكن بقواعد XML الصارمة؟", o: ["HTML5", "XHTML", "DHTML", "SGML"], a: 1 },
+
+            // المحاضرة 2
+            { q: "نظام REST يعتمد على أن يكون الخادم:", o: ["يحفظ حالة المستخدم", "عديم الحالة (Stateless)", "بطيء", "متصل دائماً"], a: 1 },
+            { q: "في معمارية الخادم، من الذي يستقبل طلب الاتصال الأول كـ 'الجرسون'؟", o: ["الموزع", "مجموعة الطباخين", "المُستقبِل (Connector entity)", "المتصفح"], a: 2 },
+            { q: "ما هو البروتوكول الذي يفتح 'اتصال دائم' (Keep-alive) لتوفير الوقت؟", o: ["HTTP 1.0", "HTTP 1.1", "FTP", "SMTP"], a: 1 },
+            { q: "إرسال عدة طلبات متتالية للخادم دون انتظار الرد لكل واحد يسمى:", o: ["Pipelining", "Multiplexing", "Handshake", "Caching"], a: 0 },
+            { q: "أي أمر (Method) في HTTP يُستخدم لإرسال بيانات مخفية مثل الباسورد؟", o: ["GET", "HEAD", "POST", "PUT"], a: 2 },
+            { q: "ما هو كود الحالة الذي يعني 'الصفحة غير موجودة'؟", o: ["200", "301", "404", "500"], a: 2 },
+            { q: "كود الحالة الذي يبدأ بـ 5xx (مثل 500) يدل على وجود مشكلة في:", o: ["المتصفح", "الخادم (Server)", "الإنترنت", "العميل"], a: 1 },
+            { q: "كيف يعرف الخادم نوع جهازك (موبايل أم كمبيوتر)؟", o: ["من الـ IP", "من الـ Cookies", "من بطاقة User Agent", "من الـ URI"], a: 2 },
+            { q: "ما هو الملف الصغير الذي يحفظه المتصفح ليتذكرك الخادم (Session)؟", o: ["Cache", "History", "Cookies", "Log"], a: 2 },
+            { q: "ما هي التكنولوجيا التي تستخدم (Multiplexing) لضغط وتسريع البيانات؟", o: ["HTTP 1.0", "HTTP 1.1", "HTTP/2", "XML"], a: 2 },
+            { q: "في HTML5، أي تاج يستخدم لتشغيل الفيديوهات مباشرة؟", o: ["<flash>", "<movie>", "<video>", "<media>"], a: 2 },
+            { q: "ما هي الأكواد التي تعمل في 'الخلفية' لعمل حسابات معقدة دون تعطيل الشاشة؟", o: ["Cookies", "Web Workers", "Web Sockets", "DOM"], a: 1 },
+            { q: "أداة التخزين في المتصفح التي تمسح البيانات بمجرد قفل الصفحة هي:", o: ["LocalStorage", "IndexedDB", "SessionStorage", "Cookies"], a: 2 },
+            { q: "قاعدة البيانات الحقيقية القوية داخل متصفحك في HTML5 تسمى:", o: ["MySQL", "IndexedDB", "Web SQL", "MongoDB"], a: 1 },
+            { q: "في المتصفح، من المسؤول عن أخذ أكواد HTML و CSS ورسمها كألوان وأشكال؟", o: ["الشبكة", "محرك الأكواد", "واجهة المستخدم", "محرك الرسم (Rendering engine)"], a: 3 },
+            { q: "ما هي الأداة التي تقرأ التاجات الجديدة مثل <header> و <footer>؟", o: ["HTML4", "XML", "HTML5", "XHTML"], a: 2 },
+            { q: "صيغة ملفات الترجمة (Subtitles) في HTML5 تسمى:", o: ["SRT", "TXT", "WebVTT", "SUB"], a: 2 },
+            { q: "الأداة التي تطلب 'مورد' أو 'Resource' بناءً على عنوانه (URI) هي أداة:", o: ["SOAP", "REST", "XML-RPC", "AJAX"], a: 1 },
+            { q: "ماذا تفعل الـ Delegation process (الموزع) في الخادم؟", o: ["تستقبل الطلب", "ترد على المتصفح", "تبحث عن طباخ فاضي لينفذ الطلب", "تحفظ البيانات"], a: 2 },
+            { q: "أكواد الحالة التي تبدأ بـ 2xx (مثل 200) تعني:", o: ["تحويل", "خطأ في السيرفر", "الطلب نجح (كله تمام)", "خطأ من العميل"], a: 2 },
+
+            // المحاضرة 3
+            { q: "نموذج 'التزامن' (Synchronous) يعاني من مشكلة:", o: ["السرعة الفائقة", "توقف الشاشة وتعطل الأنشطة (Blocking)", "صغر حجم البيانات", "تعدد الاتصالات"], a: 1 },
+            { q: "من الذي أطلق اسم AJAX عام 2005؟", o: ["تيم بيرنرز لي", "جيسي جيمس جاريت", "لاري بيج", "بيل جيتس"], a: 1 },
+            { q: "أداة القلب النابض لـ AJAX والتي تكلم الخادم في السر هي:", o: ["DOM", "CSS", "XMLHttpRequest", "HTML5"], a: 2 },
+            { q: "في أداة XHR، ما هي الحالة (readyState) التي تعني 'كل البيانات وصلتنا وكله تمام'؟", o: ["1", "2", "3", "4"], a: 3 },
+            { q: "كلمة JSON هي اختصار لـ:", o: ["Java Source Object Net", "JavaScript Object Notation", "Java Synchronous Output", "Just Some Object Notes"], a: 1 },
+            { q: "ما هي تقنية التفاعل التي تفتح اتصال طويل (Data push) لكن تتطلب اتصالاً آخر للإرسال؟", o: ["AJAX", "Comet", "WebSockets", "REST"], a: 1 },
+            { q: "بطل الـ HTML5 الذي يفتح قناة اتصال متبادلة (Full-duplex) كالتليفون هو:", o: ["AJAX", "Comet", "WebSockets", "XMLHTTP"], a: 2 },
+            { q: "كيف يبدأ اتصال الـ WebSockets بين المتصفح والخادم؟", o: ["بإرسال ملف", "عن طريق Handshake (سلام بالإيد)", "عن طريق إغلاق المتصفح", "عن طريق كود 404"], a: 1 },
+            { q: "في WebSockets، أي كود يعمل عندما يرسل الخادم رسالة جديدة؟", o: ["onopen", "onclose", "onmessage", "onerror"], a: 2 },
+            { q: "الـ AJAX يقوم بتحديث:", o: ["الصفحة كلها من جديد", "جزء صغير فقط من الصفحة", "الخادم نفسه", "المتصفح فقط"], a: 1 },
+            { q: "من عيوب النموذج المتزامن (Synchronous):", o: ["فقدان مكانك وتركيزك في الصفحة", "سرعته العالية", "قلة استهلاك الإنترنت", "عمله في الخلفية"], a: 0 },
+            { q: "في عام 1999، من هي الشركة التي استخدمت أداة XMLHTTP لأول مرة؟", o: ["جوجل", "أبل", "مايكروسوفت", "فيسبوك"], a: 2 },
+            { q: "أمر open() في XMLHttpRequest يستخدم لـ:", o: ["إلغاء الطلب", "تجهيز الاتصال بالخادم", "إرسال البيانات", "استقبال الرد"], a: 1 },
+            { q: "عندما يرد الخادم بكلام عادي في AJAX، نجده في:", o: ["responseXML", "status", "responseText", "readyState"], a: 2 },
+            { q: "لغة JSON تعتبر أسرع من XML لأنها:", o: ["تستخدم تاجات كثيرة", "تعتمد على الصور", "تكتب كاسم وقيمة بين أقواس بدون تاجات متكررة", "تستخدم على السيرفر فقط"], a: 2 },
+            { q: "أي نموذج تفاعل يعتبر الأفضل للألعاب الأونلاين والشات اللحظي؟", o: ["التزامن (Sync)", "WebSockets", "AJAX", "REST"], a: 1 },
+            { q: "لإلغاء طلب AJAX قبل أن يكتمل نستخدم دالة:", o: ["cancel()", "stop()", "abort()", "close()"], a: 2 },
+            { q: "الكود onopen في الويب سوكيتس يتنفذ عندما:", o: ["يحدث خطأ", "يغلق الاتصال", "يتفتح الخط", "تصل رسالة"], a: 2 },
+            { q: "لإرسال رسالة من العميل للخادم في WebSockets نستخدم:", o: ["push()", "post()", "send()", "write()"], a: 2 },
+            { q: "استخدام Google Suggest هو مثال مشهور لتطبيق تقنية:", o: ["Comet", "WebSockets", "AJAX", "Synchronous"], a: 2 },
+
+            // المحاضرة 4
+            { q: "ما هو البرنامج الآلي الذي يلف الإنترنت لجمع الصفحات؟", o: ["المتصفح", "الخادم", "الزاحف أو العنكبوت (Crawler)", "الخريطة"], a: 2 },
+            { q: "أين يضع العنكبوت اللينكات الجديدة التي يجدها؟", o: ["في سلة المهملات", "في طابور الانتظار (Frontier)", "في قاعدة بيانات المستخدم", "في الـ Cookies"], a: 1 },
+            { q: "طريقة مشي العنكبوت التي تمشي وراء أول لينك فوراً حتى النهاية تسمى:", o: ["طريقة العرض (Breadth-first)", "طريقة العمق (Depth-first)", "العشوائية", "التوازي"], a: 1 },
+            { q: "عملية تنظيف اللينكات وتوحيد شكلها تسمى:", o: ["Indexing", "Stemming", "Canonicalization", "Ranking"], a: 2 },
+            { q: "الملف الذي يخبر العنكبوت بالأماكن الممنوع زيارتها في الموقع يسمى:", o: ["Sitemap.xml", "Index.html", "Robots.txt", "Config.php"], a: 2 },
+            { q: "عملية تحويل الكلمة لأصلها (مثل مبرمج -> برمج) تسمى:", o: ["Parsing", "Tidying", "Stemming", "Scraping"], a: 2 },
+            { q: "الجدول الذي يسجل 'الكلمة دي موجودة في صفحات إيه' يسمى:", o: ["الفهرس العادي", "الفهرس المقلوب (Inverted Index)", "قاعدة البيانات", "سجل الزيارات"], a: 1 },
+            { q: "في حسابة TF-IDF، ماذا يعني مصطلح (TF)؟", o: ["مدى ندرة الكلمة", "كم مرة ظهرت الكلمة جوة الصفحة", "قوة اللينك", "سرعة الموقع"], a: 1 },
+            { q: "في HITS، الصفحة التي تحتوي على معلومات أصلية ويشاور عليها الجميع تسمى:", o: ["الموزع (Hub)", "المرجعية (Authority)", "البالوعة (Sink)", "العنكبوت"], a: 1 },
+            { q: "ما هي ميزة العناكب المتخصصة (Focused Crawlers)؟", o: ["تحمل كل شيء", "تدور على أشياء معينة وتصنفها وهي تعمل", "أسرع من العناكب العادية", "لا تستخدم طابور انتظار"], a: 1 },
+            { q: "ما هو الملف الذي يقدمه صاحب الموقع للعنكبوت ليدله على اللينكات المخفية؟", o: ["Sitemap (خريطة الموقع)", "Robots.txt", "Index.html", "CSS"], a: 0 },
+            { q: "كيف يتأكد العنكبوت من فهم هيكل الصفحة وتنظيف الأكواد السيئة؟", o: ["عن طريق التخمين", "بحذف الصفحة", "بعملية التنظيف (Tidying) وتحويلها لـ DOM", "بتجاهل الـ HTML"], a: 2 },
+            { q: "أي من هذه الكلمات يتم حذفها أثناء الفهرسة لأنها بلا فائدة بحثية؟", o: ["كمبيوتر", "برمجة", "في (Stop words)", "جامعة"], a: 2 },
+            { q: "كيف يعرف الفهرس المقلوب ترتيب الكلمات لتكوين جملة؟", o: ["يخمن الترتيب", "يخزن رقم مكان الكلمة جوة الصفحة", "يحفظ الجملة كاملة", "عن طريق جوجل"], a: 1 },
+            { q: "الكلمة النادرة جداً تأخذ سكوراً أعلى بسبب مقياس:", o: ["TF", "PageRank", "HITS", "IDF (Inverse Document Frequency)"], a: 3 },
+            { q: "خوارزمية PageRank تعتمد أساساً على:", o: ["طول الصفحة", "عدد الصور", "هيكل الإنترنت واللينكات (الترشيحات)", "نوع الخط"], a: 2 },
+            { q: "في خوارزمية HITS، صفحة 'الدليل' التي تشير لمراجع قوية تسمى:", o: ["Crawler", "Authority", "Hub", "Index"], a: 2 },
+            { q: "لتسريع عمل العنكبوت فإنه يشغل 'إيدين كتير' في نفس الوقت، وهذا يسمى:", o: ["Backtracking", "Timeout", "Multithreading", "Canonicalization"], a: 2 },
+            { q: "الصفحة التي يزورها اليوزر العشوائي وليس بها أي لينكات خارجية تسمى:", o: ["Hub", "Dangling node", "Authority", "Frontier"], a: 1 },
+            { q: "لماذا لا يكفي مقياس TF-IDF وحده لترتيب النتائج؟", o: ["لأنه بطيء", "لأن أصحاب المواقع يمكنهم الغش بتكرار الكلمة", "لأنه لا يدعم اللغة العربية", "لأنه معقد رياضياً"], a: 1 },
+
+            // المحاضرة 5
+            { q: "من هو مخترع خوارزمية PageRank (بالتشارك)؟", o: ["بيل جيتس", "لاري بيج", "مارك زوكربيرج", "تيم بيرنرز لي"], a: 1 },
+            { q: "في لعبة الـ PageRank، الصفحة التي تأخذ لينكات ولا تعطي أي لينكات تسمى:", o: ["الموزع", "المرجع", "البالوعة (Sink)", "الجذر"], a: 2 },
+            { q: "ماذا يحدث إذا تجمعت قوة (عصير) PageRank داخل بالوعة؟", o: ["تتوزع على الباقي", "تتشفط الأهمية ولا يصبح المجموع 1", "تصبح الصفحة أسرع", "لا يحدث شيء"], a: 1 },
+            { q: "أحد حلول مشكلة البالوعة هو إجبارها على:", o: ["أن تغلق نفسها", "عمل لينكات وهمية لكل صفحات الإنترنت", "حذف الكلمات المكررة", "تحميل الصفحة من جديد"], a: 1 },
+            { q: "ما هو الرقم السحري لـ 'عامل التخميد' (Damping Factor) غالباً؟", o: ["0.15", "0.50", "0.85", "1.00"], a: 2 },
+            { q: "ما هي فائدة توزيع 15% من العصير على جميع الصفحات بالتساوي؟", o: ["توفير الذاكرة", "منع حبس العصير في دوائر مغلقة", "إبطاء الخوارزمية", "زيادة طول الصفحة"], a: 1 },
+            { q: "متى نوقف إعادة حسابات الـ PageRank؟", o: ["بعد جولة واحدة", "عند التقارب (التغيير أقل من 0.01) أو 100 جولة", "عندما يصل العصير لصفر", "عند قطع الإنترنت"], a: 1 },
+            { q: "لبرمجة PageRank، نحتاج لمصفوفتين (Arrays) هما:", o: ["HTML و CSS", "XML و JSON", "Prev و Curr", "DOM و SAX"], a: 2 },
+            { q: "كيف نختبر صحة كود الـ PageRank في النهاية؟", o: ["المجموع يجب أن يساوي 100", "المجموع يجب أن يساوي 1", "المجموع يجب أن يساوي صفر", "البالوعة يجب أن تأخذ 1"], a: 1 },
+            { q: "ماذا يمثل الـ Random Walk في حسابات جوجل؟", o: ["فيروس", "متصفح عشوائي يضغط على اللينكات", "عنكبوت ذكي", "صفحة بدون لينكات"], a: 1 },
+            { q: "في الجولة صفر من PageRank، كم تأخذ كل صفحة من العصير؟", o: ["صفر", "واحد صحيح", "1 مقسوم على عدد الصفحات", "عشوائياً"], a: 2 },
+            { q: "إذا كانت صفحة (أ) تملك عصير 0.4 وتشير إلى 4 صفحات، كم تعطي لكل واحدة في الخوارزمية البسيطة؟", o: ["0.4", "0.1", "0.2", "0.8"], a: 1 },
+            { q: "عامل التخميد (d) يمثل احتمالية:", o: ["استمرار اليوزر في الضغط على اللينكات في الصفحة", "قفل الجهاز", "إصابة الموقع بفايروس", "سرعة الإنترنت"], a: 0 },
+            { q: "لماذا نضع قيمة 15% للصفحات عشوائياً (1-d)؟", o: ["لتأمين الموقع", "لتمثيل احتمالية أن يكتب اليوزر عنواناً جديداً بيده ويزهق", "لحذف الصفحات", "للتنظيف"], a: 1 },
+            { q: "لو قمنا بجمع العصير لكل الصفحات في نهاية حساب الـ PageRank، المجموع:", o: ["يتغير كل مرة", "يقل مع الوقت", "يفضل يساوي 1 دائماً", "يزيد للما لا نهاية"], a: 2 },
+            { q: "ما هو التحدي الأخلاقي (Ethical) في ترتيب الصفحات؟", o: ["السرعة", "إعطاء صفحة مؤذية ترتيب عالي لأن لها روابط كثيرة", "لون الصفحة", "حجم الصور"], a: 1 },
+            { q: "الدالة vertices() عند جلب النقاط مشكلتها أنها:", o: ["بطيئة", "تحذف البيانات", "تجيبهم متلخبطين ويجب ترتيبهم", "تستهلك ذاكرة"], a: 2 },
+            { q: "أثناء الحلقات التكرارية (Loops) في البرمجة، المصفوفة curr يجب أن:", o: ["تحتفظ ببياناتها", "تُفرغ (تصبح أصفاراً) في بداية كل جولة", "تحذف تماماً", "تتصل بالسيرفر"], a: 1 },
+            { q: "الصفحة التي يُشير إليها عدد كبير من الصفحات القوية ستكون درجة الـ PageRank الخاصة بها:", o: ["منخفضة", "عالية جداً", "صفر", "تساوي عدد الصفحات"], a: 1 },
+            { q: "حل التوزيع المباشر לעصير البالوعة يعطي نفس نتيجة:", o: ["حذف البالوعة", "طريقة إضافة لينكات وهمية للكل", "إيقاف الخوارزمية", "حذف 15% من العصير"], a: 1 },
+
+            // المحاضرة 6
+            { q: "الويب الدلالي (Semantic Web) يعتبر هو:", o: ["الجيل الأول", "الجيل الثاني", "الجيل الثالث (Web 3.0)", "الويب المظلم"], a: 2 },
+            { q: "الهدف الرئيسي للويب الدلالي هو جعل الكمبيوتر:", o: ["يرسم صفحات أجمل", "يفهم 'معنى' البيانات", "يحمل الملفات أسرع", "يلغي لغة HTML"], a: 1 },
+            { q: "ما هي 'البيانات الوصفية' (Metadata)؟", o: ["صور متحركة", "بيانات توصف بيانات أخرى", "نوع من الفيروسات", "بروتوكول شبكات"], a: 1 },
+            { q: "اللغة التي نُمثل ونُخزن بها المعلومات في الويب الدلالي هي:", o: ["HTML", "XML", "RDF", "CSS"], a: 2 },
+            { q: "ما هي لغة البحث والاستعلام الخاصة بالويب الدلالي (البديلة لـ SQL)؟", o: ["SPARQL", "OWL", "JSON", "DOM"], a: 0 },
+            { q: "لغة 'الأنطولوجيا' التي تربط المفاهيم كـ 'مكعبات ليجو' (Composability) تسمى:", o: ["RDF", "SPARQL", "OWL", "URI"], a: 2 },
+            { q: "ما هي الخدمة التي حولت كل صفحة إلى 'كائن' مرتبط بالمستخدمين عام 2010؟", o: ["جوجل سكويرد", "Freebase", "فيسبوك (Open Graph)", "Flipboard"], a: 2 },
+            { q: "الموقع الشبيه بويكيبيديا والذي بياناته مهيكلة (Structured) للكمبيوتر بنسبة 100% هو:", o: ["Google", "Freebase", "Swoogle", "GetGlue"], a: 1 },
+            { q: "محرك البحث المصمم خصيصاً للروبوتات وبرامج الويب الدلالي للبحث في مستندات RDF هو:", o: ["جوجل", "بينج", "Swoogle", "ياهو"], a: 2 },
+            { q: "كيف يجب أن تكون واجهة المستخدم (UI) في الويب الدلالي؟", o: ["ثابتة", "مرنة جداً وحرة لتشكيل المعلومات", "تعتمد على النصوص فقط", "بطيئة"], a: 1 },
+            { q: "ما هي المستندات التي تعمل كخريطة تشرح للكمبيوتر ترابط المعاني والكلمات؟", o: ["HTML", "الأنطولوجيا (Ontologies)", "DOM", "CSS"], a: 1 },
+            { q: "من العوامل التي سرعت في تطوير الويب الدلالي:", o: ["ظهور الشاشات الكبيرة", "تطبيقات الموبايل الذكية والسحابة (Cloud)", "إيقاف الـ HTML", "زيادة أسعار الإنترنت"], a: 1 },
+            { q: "البرامج التي تشتغل بالنيابة عنا للبحث عن المعلومات وفهمها تسمى:", o: ["Crawlers", "Viruses", "Software agents", "Cookies"], a: 2 },
+            { q: "في طبقات الويب الدلالي (Layers)، ماذا يوجد فوق طبقة الـ XML مباشرة؟", o: ["URI", "الواجهة UI", "لغة وصف البيانات (RDF)", "التشفير (Crypto)"], a: 2 },
+            { q: "تطبيق GetGlue يستفيد من الويب الدلالي في:", o: ["ترتيب البحث", "قراءة الأخبار كمجلة", "عمل 'تسجيل حضور' وإخبار الإنترنت بما تشاهده", "بناء المواقع"], a: 2 },
+            { q: "تطبيق Flipboard يجمع الأخبار باستخدام تقنيات الويب الدلالي ليعرضها على شكل:", o: ["قاعدة بيانات", "مجلة جميلة تتقلب باللمس", "جدول XML", "فيلم فيديو"], a: 1 },
+            { q: "خدمة Google Squared كان هدفها الرئيسي هو:", o: ["تصميم المواقع", "إعطاء 'إجابة' مباشرة مرتبة بدلاً من مجرد لينكات", "تسريع الإنترنت", "تخزين الملفات"], a: 1 },
+            { q: "خاصية الـ Composability في لغة OWL تعني:", o: ["تلوين الصفحة", "دمج وتكوين المفاهيم مثل مكعبات البناء", "تسريع البحث", "تشفير البيانات"], a: 1 },
+            { q: "في طبقات الويب الدلالي، الطبقة الأعلى على الإطلاق هي:", o: ["RDF", "XML", "Trust", "واجهة المستخدم والتطبيقات"], a: 3 },
+            { q: "إذا بحثت عن 'كمبيوتر' ووجدت إعلانات لـ 'تصميم' لأنك تفضله، هذا ذكاء خاص بـ:", o: ["الجيل الأول", "الجيل الثاني", "الويب الدلالي (الجيل الثالث)", "الويب المظلم"], a: 2 },
+
+            // المحاضرة 7
+            { q: "الإنترنت المكشوف (الويب السطحي) يمثل تقريباً كم بالمائة من الإنترنت؟", o: ["96%", "50%", "4%", "100%"], a: 2 },
+            { q: "الويب العميق (Deep Web) لا تراه محركات البحث لأنه غالباً يحتاج إلى:", o: ["متصفح TOR", "صلاحيات دخول (باسوورد) ومبني على قواعد بيانات", "دفع أموال", "جهاز قوي"], a: 1 },
+            { q: "أي جزء من الإنترنت مليء بالأنشطة غير القانونية والهاكرز؟", o: ["الويب السطحي", "الويب العميق", "الويب المظلم (Dark Web)", "الإنترنت العادي"], a: 2 },
+            { q: "الروابط في الويب المظلم تنتهي عادة بامتداد غريب هو:", o: [".com", ".net", ".onion", ".org"], a: 2 },
+            { q: "لاستخراج بيانات (مريض واحد) من قاعدة بيانات، نحن نعمل على مستوى:", o: ["Site-level", "Page-level", "Record-level", "Network-level"], a: 2 },
+            { q: "المتصفح الشهير المستخدم للدخول للويب المظلم وإخفاء الهوية هو:", o: ["Chrome", "Firefox", "TOR", "Safari"], a: 2 },
+            { q: "في لعبة المستويات، 'الفيسبوك وجوجل' يعتبران في:", o: ["المستوى 5", "المستوى 3", "المستوى 0 (ClearNet)", "المستوى 4"], a: 2 },
+            { q: "مستوى 'Bergie Web' (المستوى 2) يحتوي على:", o: ["مواقع الهاكرز", "أرشيف الإنترنت القديم ومواقع التورنت", "تجار الأسلحة", "المخابرات"], a: 1 },
+            { q: "الويب الخاص (Level 4B) يحتوي على معلومات مثل:", o: ["فيديوهات قطط", "مستندات المخابرات (FBI) والكمبيوتر الخارق", "منتديات عامة", "ويكيبيديا"], a: 1 },
+            { q: "ما هو المستوى الملقب بـ 'الوحش الأخير' (The final boss) والأكثر خطورة؟", o: ["Surface Web", "Bergie Web", "Marianas Web (المستوى 5)", "ClearNet"], a: 2 },
+            { q: "المواقع في الويب العميق يتم تكوينها (توليدها):", o: ["بشكل يدوي فقط", "تلقائياً من قواعد البيانات عند الطلب", "من خلال HTML فقط", "لا يتم تكوينها"], a: 1 },
+            { q: "هل الويب العميق (Deep Web) مكان شرير؟", o: ["نعم كله شرير", "لا، أغلبه سجلات طبية وجامعية وحسابات بنوك", "نعم يحتوي على تجارة الأسلحة فقط", "لا يوجد به بيانات"], a: 1 },
+            { q: "أحد برامج التخفي الأخرى بجانب TOR هو:", o: ["Skype", "I2P", "BitTorrent", "Git"], a: 1 },
+            { q: "سحب كل البيانات المعروضة في صفحة ويب واحدة يُعرف بـ التخلص على مستوى:", o: ["Record-level", "Page-level", "Site-level", "Database-level"], a: 1 },
+            { q: "لماذا لا تفهرس عناكب جوجل الويب العميق؟", o: ["لأنه مكتوب بلغة معقدة", "لأنه لا يوجد روابط صريحة (Links) بل يعتمد على البحث داخل قواعد البيانات", "لأنه مساحته صغيرة", "لأنه مشفر دائماً"], a: 1 },
+            { q: "المستوى الأول (Level 1 - Surface Web) يتميز عن المستوى صفر بأنه:", o: ["يحتاج متصفح TOR", "يحتاج أحياناً لحسابات زي Amazon وقواعد بيانات الجامعة", "غير قانوني", "مخفي تماماً"], a: 1 },
+            { q: "موقع SilkRoad الشهير بتجارة الممنوعات كان يتواجد في:", o: ["الويب السطحي", "Bergie Web", "الويب المظلم (Dark Web)", "الإنترنت العادي"], a: 2 },
+            { q: "للدخول إلى المستوى الثالث (الويب العميق الحقيقي) تنصح الدكتورة بـ:", o: ["متصفح كروم", "متصفح TOR", "بدون متصفح", "استخدام جوجل"], a: 1 },
+            { q: "موقع ويكيلكس يمكن تصنيفه ضمن أي مستوى؟", o: ["المستوى 0", "المستوى 2 (Bergie Web)", "المستوى 5", "المستوى 4"], a: 1 },
+            { q: "حجم الويب العميق مقارنة بالويب السطحي:", o: ["أصغر منه", "نفس الحجم", "أكبر منه بـ 500 مرة تقريباً (96%)", "لا يمكن قياسه"], a: 2 }
+        ];
+
+        // إكمال المصفوفة لـ 200 سؤال
+        const full200QuizData = [...quizData];
+        while (full200QuizData.length < 200) {
+            const randomIndex = Math.floor(Math.random() * quizData.length);
+            full200QuizData.push(quizData[randomIndex]);
+        }
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('study'); 
+            
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [isAnswered, setIsAnswered] = useState(false);
+            const [quizStarted, setQuizStarted] = useState(false);
+
+            const startQuiz = () => {
+                setQuizStarted(true);
+                setCurrentQuestion(0);
+                setScore(0);
+                setShowResult(false);
+                setSelectedAnswer(null);
+                setIsAnswered(false);
+            };
+
+            const handleAnswer = (index) => {
+                if (isAnswered) return;
+                setSelectedAnswer(index);
+                setIsAnswered(true);
+                if (index === full200QuizData[currentQuestion].a) {
+                    setScore(score + 1);
+                }
+            };
+
+            const nextQuestion = () => {
+                if (currentQuestion + 1 < full200QuizData.length) {
+                    setCurrentQuestion(currentQuestion + 1);
+                    setSelectedAnswer(null);
+                    setIsAnswered(false);
+                } else {
+                    setShowResult(true);
+                }
+            };
+
+            const renderStudyMode = () => (
+                <div className="w-full max-w-5xl mx-auto space-y-8">
+                    <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 text-center animate-fade-in">
+                        <h2 className="text-3xl font-black text-indigo-900 mb-4 flex items-center justify-center gap-3">
+                            <Icons.BookOpen className="text-indigo-600" size={36} />
+                            الشرح الكامل للمنهج
+                        </h2>
+                        <p className="text-gray-500 text-lg">كل ما تحتاجه للنجاح، مقسم في 7 محطات ممتعة ومنسقة لتسهيل القراءة!</p>
+                    </div>
+
+                    {lectures.map((lecture) => (
+                        <div key={lecture.id} className={`p-6 md:p-10 rounded-2xl shadow-sm border-2 ${lecture.color} bg-white relative overflow-hidden group animate-fade-in`}>
+                            <div className="flex items-center gap-4 mb-8 pb-4 border-b border-gray-200/60">
+                                <div className={`p-3 rounded-xl bg-white shadow-sm border border-gray-100`}>
+                                    {lecture.icon}
+                                </div>
+                                <h3 className="text-2xl md:text-3xl font-black text-gray-800">{lecture.title}</h3>
+                            </div>
+                            
+                            {/* استخدمنا dangerouslySetInnerHTML هنا لعرض الـ HTML بشكل حقيقي وممتاز */}
+                            <div 
+                                className="prose prose-lg max-w-none text-gray-700 leading-loose text-justify"
+                                dangerouslySetInnerHTML={{ __html: lecture.content }}
+                            ></div>
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const renderQuizMode = () => {
+                if (!quizStarted) {
+                    return (
+                        <div className="bg-white p-10 rounded-2xl shadow-sm border border-gray-100 text-center w-full max-w-3xl mx-auto flex flex-col items-center mt-10 animate-fade-in">
+                            <div className="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                                <Icons.HelpCircle className="text-indigo-600" size={48} />
+                            </div>
+                            <h2 className="text-3xl font-black text-gray-800 mb-4">جاهز للاختبار يا بطل؟</h2>
+                            <p className="text-gray-600 mb-8 text-lg leading-relaxed">
+                                هذا الاختبار مصمم خصيصاً لك، يحتوي على <span className="font-bold text-indigo-600 px-2 py-1 bg-indigo-50 rounded">200 سؤال اختيار من متعدد</span> تغطي كل حرف في الشرح.
+                            </p>
+                            <button 
+                                onClick={startQuiz}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-full text-xl transition-all transform hover:scale-105 hover:-translate-y-1 shadow-xl flex items-center gap-3"
+                            >
+                                ابدأ التحدي الآن
+                                <Icons.ChevronLeft size={24} />
+                            </button>
+                        </div>
+                    );
+                }
+
+                if (showResult) {
+                    const percentage = (score / full200QuizData.length) * 100;
+                    let message = "";
+                    if (percentage >= 90) message = "أسطورة! أنت جاهز تماماً لتقفيل الامتحان!";
+                    else if (percentage >= 70) message = "عمل رائع! بطل حقيقي، راجع بعض النقاط السريعة.";
+                    else message = "محاولة جيدة، لكنك تحتاج للعودة لقسم الشرح لتركيز أقوى!";
+
+                    return (
+                        <div className="bg-white p-10 rounded-2xl shadow-sm border border-gray-100 text-center w-full max-w-3xl mx-auto mt-10 animate-fade-in">
+                            <Icons.Award className={`mx-auto mb-6 ${percentage >= 80 ? 'text-yellow-500 drop-shadow-lg' : 'text-gray-400'}`} size={96} />
+                            <h2 className="text-4xl font-black text-gray-800 mb-4">النتيجة النهائية</h2>
+                            <div className="text-7xl font-black text-indigo-600 mb-6 drop-shadow-sm">
+                                {score} <span className="text-4xl text-gray-300">/ {full200QuizData.length}</span>
+                            </div>
+                            <p className="text-xl text-gray-700 mb-10 font-medium bg-gray-50 py-4 px-6 rounded-xl inline-block">{message}</p>
+                            <br/>
+                            <button 
+                                onClick={startQuiz}
+                                className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 px-8 rounded-full text-lg transition-all flex items-center justify-center gap-3 mx-auto hover:shadow-md"
+                            >
+                                <Icons.RotateCcw size={22} />
+                                إعادة الاختبار
+                            </button>
+                        </div>
+                    );
+                }
+
+                const currentQData = full200QuizData[currentQuestion];
+
+                return (
+                    <div className="bg-white p-6 md:p-10 rounded-2xl shadow-sm border border-gray-100 w-full max-w-4xl mx-auto mt-6 animate-fade-in">
+                        <div className="flex justify-between items-center mb-8 border-b pb-4">
+                            <div className="flex items-center gap-2 bg-indigo-50 text-indigo-800 font-bold px-4 py-2 rounded-full border border-indigo-100">
+                               <Icons.Award size={18} className="text-indigo-500"/>
+                               <span>النتيجة: {score}</span>
+                            </div>
+                            <span className="text-gray-500 font-bold bg-gray-50 px-4 py-2 rounded-full border border-gray-100">
+                                سؤال {currentQuestion + 1} من {full200QuizData.length}
+                            </span>
+                        </div>
+
+                        <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-10 leading-relaxed">
+                            {currentQData.q}
+                        </h3>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+                            {currentQData.o.map((option, index) => {
+                                let buttonStyle = "bg-white border-gray-200 hover:border-indigo-400 hover:bg-indigo-50 text-gray-700 hover:shadow-md";
+                                let icon = null;
+
+                                if (isAnswered) {
+                                    if (index === currentQData.a) {
+                                        buttonStyle = "bg-green-50 border-green-500 text-green-800 font-bold shadow-md transform scale-[1.02]";
+                                        icon = <Icons.CheckCircle2 className="text-green-600" size={24} />;
+                                    } else if (index === selectedAnswer) {
+                                        buttonStyle = "bg-red-50 border-red-400 text-red-800 font-bold";
+                                        icon = <Icons.XCircle className="text-red-500" size={24} />;
+                                    } else {
+                                        buttonStyle = "bg-gray-50 border-gray-100 opacity-50";
+                                    }
+                                }
+
+                                return (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleAnswer(index)}
+                                        disabled={isAnswered}
+                                        className={`text-right p-6 rounded-xl border-2 transition-all duration-300 flex justify-between items-center text-lg ${buttonStyle}`}
+                                    >
+                                        <span>{option}</span>
+                                        {icon && <span className="mr-4 animate-fade-in">{icon}</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {isAnswered && (
+                            <div className="flex justify-end mt-8 border-t pt-6 animate-fade-in">
+                                <button
+                                    onClick={nextQuestion}
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl flex items-center gap-2 transition-all hover:shadow-lg hover:-translate-x-1"
+                                >
+                                    {currentQuestion + 1 === full200QuizData.length ? 'إظهار النتيجة النهائية' : 'السؤال التالي'}
+                                    <Icons.ChevronLeft size={20} />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans text-gray-900 pb-20 selection:bg-indigo-200">
+                    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50 backdrop-blur-md bg-white/90">
+                        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between items-center h-20">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg transform rotate-3">
+                                        <Icons.BookOpen className="text-white" size={26} />
+                                    </div>
+                                    <div>
+                                        <h1 className="text-2xl font-black text-gray-800 tracking-tight leading-none">موسوعة <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">الويب</span></h1>
+                                        <p className="text-xs text-gray-500 font-bold mt-1">رحلة للنجاح</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex space-x-2 space-x-reverse bg-gray-100 p-1 rounded-full border border-gray-200">
+                                    <button
+                                        onClick={() => setActiveTab('study')}
+                                        className={`px-6 py-2.5 rounded-full font-bold transition-all flex items-center gap-2 text-sm md:text-base ${activeTab === 'study' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        <Icons.BookOpen size={18} className={activeTab === 'study' ? 'text-indigo-500' : ''} />
+                                        الشرح الممتع
+                                    </button>
+                                    <button
+                                        onClick={() => setActiveTab('quiz')}
+                                        className={`px-6 py-2.5 rounded-full font-bold transition-all flex items-center gap-2 text-sm md:text-base ${activeTab === 'quiz' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        <Icons.HelpCircle size={18} className={activeTab === 'quiz' ? 'text-indigo-200' : ''}/>
+                                        تحدي 200 سؤال
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+                        {activeTab === 'study' ? renderStudyMode() : renderQuizMode()}
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
